@@ -1,0 +1,172 @@
+"""Bounded local inference adapters. No model-selected tools."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+import urllib.request
+import wave
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / ".runtime"
+MANIFEST = ROOT / "models/manifest.json"
+MAX_AUDIO = 8 * 1024 * 1024
+MAX_TEXT = 1600
+MODEL = os.environ.get("JARVIS_MODEL", "qwen3:8b")
+OLLAMA = "http://127.0.0.1:11434"
+PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+def digest(path):
+    with Path(path).open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+def check_assets():
+    m = json.loads(MANIFEST.read_text())
+    expected = {ASSETS / m["whisper"]["file"]: m["whisper"]["sha256"]}
+    expected.update({ASSETS / "kokoro" / p: h for p, h in m["kokoro"]["files"].items()})
+    result = {}
+    for p, expected_hash in expected.items():
+        actual = digest(p)
+        if actual != expected_hash:
+            raise RuntimeError(f"Asset digest mismatch: {p.name}")
+        result[str(p.relative_to(ROOT))] = actual
+    return result
+
+def api(path, payload=None):
+    req = urllib.request.Request(OLLAMA + path,
+        data=None if payload is None else json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"})
+    with OPENER.open(req, timeout=180) as r:
+        raw = r.read(2 * 1024 * 1024 + 1)
+    if len(raw) > 2 * 1024 * 1024:
+        raise RuntimeError("Ollama response too large")
+    return json.loads(raw)
+
+def model_identity():
+    if MODEL not in ("qwen3:8b", "qwen3:0.6b"):
+        raise ValueError("Unsupported local model profile")
+    for model in api("/api/tags").get("models", []):
+        if model.get("name") == MODEL and model.get("digest"):
+            return model["digest"]
+    raise RuntimeError(f"Required local model unavailable: {MODEL}")
+
+def validate_text(value):
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
+        raise ValueError("Expected 1–1600 characters of text")
+    return value.strip()
+
+def prompt_for(profanity):
+    if type(profanity) is not int or not 0 <= profanity <= 5:
+        raise ValueError("Profanity level must be 0–5")
+    return PERSONALITY + (
+        "\nUse professional language; no profanity." if profanity == 0 else
+        f"\nOperator-selected profanity intensity: {profanity}/5. Use proportionate humour."
+    )
+
+def chat(text, profanity=3, think=False):
+    text = validate_text(text)
+    if type(think) is not bool:
+        raise ValueError("Invalid thinking setting")
+    identity = model_identity()
+    payload = {"model": MODEL, "stream": False, "think": think,
+               "messages": [{"role": "system", "content": prompt_for(profanity)},
+                            {"role": "user", "content": text}],
+               "options": {"num_ctx": 4096, "num_predict": 512 if think else 160,
+                           "temperature": 0.4}}
+    r = api("/api/chat", payload)
+    if r.get("done_reason") == "length" and not r.get("message", {}).get("content", "").strip():
+        raise RuntimeError("Model exhausted token budget")
+    answer = validate_text(r["message"]["content"])
+    if model_identity() != identity:
+        raise RuntimeError("Model identity changed during inference")
+    return {"answer": answer, "model": MODEL, "model_digest": identity,
+            "prompt": payload, "eval_count": r.get("eval_count"),
+            "eval_duration_ns": r.get("eval_duration")}
+
+def transcribe(data):
+    if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_AUDIO:
+        raise ValueError("Invalid audio size")
+    cli = ASSETS / "whisper.cpp/build/bin/whisper-cli"
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        source, wav, output = folder / "input", folder / "input.wav", folder / "out"
+        source.write_bytes(data)
+        subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist",
+                        "file,pipe", "-i", str(source), "-t", "30", "-ar", "16000",
+                        "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
+                       check=True, timeout=30, capture_output=True)
+        subprocess.run([str(cli), "-m", str(ASSETS / "ggml-tiny.en.bin"),
+                        "-f", str(wav), "-l", "en", "-nt", "-otxt", "-of", str(output),
+                        "-t", "4", "-ng"], check=True, timeout=120, capture_output=True)
+        return validate_text(output.with_suffix(".txt").read_text().strip())
+
+def spoken_text(text):
+    return validate_text(re.sub(r"[*#_]+", "", text))
+
+class Voice:
+    def __init__(self):
+        self.pipeline = None
+
+    def synthesize(self, text):
+        import numpy as np
+        import torch
+        import spacy
+        from kokoro import KModel, KPipeline
+        if self.pipeline is None:
+            check_assets()
+            if not spacy.util.is_package("en_core_web_sm"):
+                raise RuntimeError("Provision en_core_web_sm before offline inference")
+            torch.set_num_threads(min(4, os.cpu_count() or 1))
+            p = ASSETS / "kokoro"
+            model = KModel(repo_id="hexgrad/Kokoro-82M", config=str(p / "config.json"),
+                           model=str(p / "kokoro-v1_0.pth")).to("cpu").eval()
+            self.pipeline = KPipeline(lang_code="b", repo_id="hexgrad/Kokoro-82M",
+                                      model=model, device="cpu")
+        voice = str(ASSETS / "kokoro/voices/bm_george.pt")
+        chunks = []
+        for _, _, audio in self.pipeline(spoken_text(text), voice=voice, speed=1.0):
+            if audio is not None:
+                samples = audio.detach().cpu().numpy()
+                if not np.isfinite(samples).all():
+                    raise RuntimeError("Non-finite speech output")
+                chunks.append(samples)
+        if not chunks:
+            raise RuntimeError("No synthesized audio")
+        samples = np.concatenate(chunks)
+        if not 0 < len(samples) <= 24000 * 120 or np.max(np.abs(samples)) < 0.001:
+            raise RuntimeError("Invalid or silent speech output")
+        output = io.BytesIO()
+        with wave.open(output, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(24000)
+            w.writeframes((np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes())
+        return output.getvalue()
+
+def telemetry():
+    mem = {}
+    for line in Path("/proc/meminfo").read_text().splitlines():
+        key, _, val = line.partition(":")
+        if key in ("MemTotal", "MemAvailable"):
+            mem[key] = int(val.split()[0]) * 1024
+    return {"ram_total_bytes": mem["MemTotal"], "ram_available_bytes": mem["MemAvailable"],
+            "load_1m": os.getloadavg()[0], "logical_cpus": os.cpu_count(),
+            "time_unix": time.time()}
+
+def doctor():
+    import platform
+    import importlib.metadata
+    return {"assets": check_assets(), "model": MODEL, "model_digest": model_identity(),
+            "ollama": api("/api/version"), "personality_sha256": digest(ROOT / "personalities/butler.txt"),
+            "platform": platform.platform(), "python": platform.python_version(),
+            "packages": {name: importlib.metadata.version(name)
+                         for name in ("kokoro", "misaki", "torch", "spacy", "transformers")},
+            "telemetry": telemetry()}

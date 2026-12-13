@@ -1,0 +1,1 @@
+import {test,expect} from "bun:test";import {states} from "../web/core.js";test("distinct truthful pipeline states",()=>{expect(new Set(Object.values(states)).size).toBe(6);expect(states.ERROR).toBe(5);});

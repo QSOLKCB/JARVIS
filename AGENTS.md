@@ -1,0 +1,12 @@
+# Engineering invariants
+
+- Preserve stock model weights; no Heretic or refusal modification.
+- No canned replies or fabricated telemetry. Explicitly label the classical core.
+- No external inference API, remote runtime assets, shell execution or automatic tools.
+- Local-only binding, strict Host and Origin checks, bounded inputs and subprocess timeouts.
+- Use uv, native browser APIs and Bun; no npm packages or containers.
+- Mock tests do not qualify real inference. Preserve observed model identities and WAVs.
+- No claim of deterministic model output; record observed hashes.
+- Keep comedy optional; emergency scenarios require serious actionable advice.
+- Never release on unobserved CI or owner acceptance. Do not commit model weights,
+  user recordings, private transcripts or generated evidence.
