@@ -5,7 +5,7 @@ let render=()=>{},phase="IDLE",active=null,ctx,analyser,audioURL;
 try{render=core($("core"),$("graphics"));}catch(e){$("graphics").textContent="WebGL error: "+e.message;}
 function state(v){phase=v;$("state").textContent=v;render(v);}
 function line(who,text){const p=document.createElement("p");p.textContent=who+": "+text;$("log").append(p);$("log").scrollTop=$("log").scrollHeight;return p;}
-function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("boot").disabled=busy;$("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy;}
+function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("boot").disabled=busy;$("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}
 function start(){if(active)return null;$("audio").pause();const turn={id:crypto.randomUUID(),controller:new AbortController(),queue:[],speaking:false,finished:false,streaming:false,speed:Number($("speed").value)};active=turn;controls();return turn;}
 function finish(turn){if(active!==turn)return;active=null;controls();if(phase!=="ERROR"&&phase!=="INTERRUPTED")state("IDLE");}
@@ -23,8 +23,10 @@ function consume(raw){if(!raw.trim()||!current(turn))return;const f=parseFrame(r
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 if(!current(turn))return;if(!done)throw Error("Incomplete inference stream");turn.finished=true;enqueue(turn,"",true);if(!turn.speaking&&!turn.queue.length)finish(turn);
 }catch(e){fail(turn,e);}finally{turn.streaming=false;}}
-async function interrupt(){const turn=active;if(!turn)return;turn.controller.abort();turn.queue.length=0;$("audio").pause();disposeCapture(turn.capture,true);if(turn.streaming)void post("/api/cancel",{id:turn.id}).catch(()=>{});state("INTERRUPTED");$("note").textContent="Playback stopped. Active inference may take a moment to release.";finish(turn);}
+async function interrupt(){const turn=active;$("audio").pause();if(!turn){controls();$("note").textContent="Playback stopped.";return;}turn.controller.abort();turn.queue.length=0;disposeCapture(turn.capture,true);if(turn.streaming)void post("/api/cancel",{id:turn.id}).catch(()=>{});state("INTERRUPTED");$("note").textContent="Playback stopped. Active inference may take a moment to release.";finish(turn);}
 $("stopAudio").onclick=interrupt;
+// Native media controls can replay audio after the inference turn has finished.
+for(const event of ["play","playing","pause","ended","emptied","error"]){$("audio").addEventListener(event,controls);}
 $("form").addEventListener("submit",async e=>{e.preventDefault();const text=$("input").value.trim();if(!text)return;const turn=start();if(!turn)return;try{await audioGraph();$("input").value="";await send(turn,text);}catch(e){fail(turn,e);}});
 $("boot").onclick=async()=>{const turn=start();if(!turn)return;try{await audioGraph();await send(turn,"The operator has activated the local dashboard. Introduce yourself in one witty sentence.",true);}catch(e){fail(turn,e);}};
 // Every asynchronous capture operation owns its stream, source, recorder and timer.

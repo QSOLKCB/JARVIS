@@ -14,11 +14,17 @@ function harness(){
   const nodes=new Map(),requests=[],recorders=[],timers=new Map(),events=[];
   let nextTimer=0,nextId=0;
   function node(id){
-    if(!nodes.has(id))nodes.set(id,{
-      value:"1",checked:false,paused:true,pauseCount:0,
-      pause(){this.paused=true;this.pauseCount++;events.push("pause");},
-      addEventListener(){},append(){},textContent:""
-    });
+    if(!nodes.has(id)){
+      const listeners=new Map();
+      nodes.set(id,{
+        value:"1",checked:false,paused:true,ended:false,pauseCount:0,
+        pause(){this.paused=true;this.pauseCount++;events.push("pause");this.emit("pause");},
+        addEventListener(name,fn){if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},
+        removeEventListener(name,fn){listeners.get(name)?.delete(fn);},
+        emit(name){for(const fn of [...(listeners.get(name)||[])])fn({type:name});},
+        append(){},textContent:""
+      });
+    }
     return nodes.get(id);
   }
   function stream(){
@@ -109,4 +115,51 @@ test("stale stop callback cannot clear new recording timer or resources",async()
   expect(live.track.stops).toBe(0);
   expect(h.node("record").textContent).toBe("Stop & send");
   await h.interrupt();
+});
+
+test("native replay is interruptible with no active inference turn",async()=>{
+  const h=harness(),audio=h.node("audio"),stop=h.node("stopAudio");
+  expect(stop.disabled).toBe(true);
+  audio.paused=false;audio.emit("play");
+  expect(stop.disabled).toBe(false);
+  await h.interrupt();
+  expect(audio.paused).toBe(true);
+  expect(audio.pauseCount).toBe(1);
+  expect(stop.disabled).toBe(true);
+  expect(h.node("note").textContent).toBe("Playback stopped.");
+  expect(h.requests.length).toBe(0);
+});
+
+test("native pause, end, and replay synchronize stop availability",()=>{
+  const h=harness(),audio=h.node("audio"),stop=h.node("stopAudio");
+  audio.paused=false;audio.emit("playing");
+  expect(stop.disabled).toBe(false);
+  audio.paused=true;audio.emit("pause");
+  expect(stop.disabled).toBe(true);
+  audio.paused=false;audio.emit("play");
+  expect(stop.disabled).toBe(false);
+  audio.ended=true;audio.emit("ended");
+  expect(stop.disabled).toBe(true);
+  audio.ended=false;audio.emit("play");
+  expect(stop.disabled).toBe(false);
+});
+
+test("direct interrupt pauses replay even before its play event arrives",async()=>{
+  const h=harness(),audio=h.node("audio");
+  audio.paused=false;
+  await h.interrupt();
+  expect(audio.pauseCount).toBe(1);
+  expect(audio.paused).toBe(true);
+  expect(h.node("stopAudio").disabled).toBe(true);
+});
+
+test("stop remains available during an active turn even with paused audio",async()=>{
+  const h=harness(),audio=h.node("audio"),stop=h.node("stopAudio");
+  const pending=h.record();await flush();
+  expect(audio.paused).toBe(true);
+  audio.emit("pause");
+  expect(stop.disabled).toBe(false);
+  await h.interrupt();
+  h.requests[0].resolve(h.stream());await pending;
+  expect(stop.disabled).toBe(true);
 });
