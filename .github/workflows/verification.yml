@@ -19,6 +19,8 @@ jobs:
         with:
           bun-version: '1.4.5'
       - run: bun test
+      - name: Headless WebGL dashboard (software GPU)
+        run: bash scripts/browser-smoke.sh
   real-cpu-pipeline:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -36,7 +38,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg espeak-ng cmake build-essential
-          python3 -m pip install --user uv==0.8.22
+          python3 -m pip install --user --break-system-packages uv==0.8.22
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           uv sync --python 3.12
           bash scripts/provision-speech.sh
           mkdir -p "$RUNNER_TEMP/ollama"

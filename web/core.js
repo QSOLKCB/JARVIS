@@ -1,4 +1,4 @@
-export const states = Object.freeze({IDLE:0, LISTENING:1, TRANSCRIBING:2, THINKING:3, SPEAKING:4, ERROR:5});
+export const states = Object.freeze({IDLE:0, LISTENING:1, TRANSCRIBING:2, THINKING:3, SPEAKING:4, ERROR:5, SYNTHESIZING:6});
 export function core(canvas, status) {
   const gl = canvas.getContext("webgl2", {alpha:false, antialias:false});
   if (!gl) { status.textContent = "WebGL2 unavailable — no simulated fallback"; return ()=>{}; }
@@ -10,8 +10,9 @@ export function core(canvas, status) {
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.clearColor(.005,.025,.045,1);
   let mode=0,energy=0,lost=false;
   canvas.addEventListener("webglcontextlost",e=>{e.preventDefault();lost=true;status.textContent="GPU context lost; reload to restore";});
-  status.textContent="WebGL2 // 14,000 particles";
-  function frame(ms){if(lost)return;const ratio=Math.min(devicePixelRatio||1,2);const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(uniforms.t,ms/1000);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.energy,energy);gl.uniform1f(uniforms.aspect,w/h);gl.uniform1f(uniforms.pixel,ratio);gl.drawArrays(gl.POINTS,0,14000);requestAnimationFrame(frame);}
+  status.textContent="WebGL2 initializing";
+  let first=true;
+  function frame(ms){if(lost)return;const ratio=Math.min(devicePixelRatio||1,2);const w=Math.max(1,Math.round(canvas.clientWidth*ratio)),h=Math.max(1,Math.round(canvas.clientHeight*ratio));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(uniforms.t,ms/1000);gl.uniform1f(uniforms.mode,mode);gl.uniform1f(uniforms.energy,energy);gl.uniform1f(uniforms.aspect,w/h);gl.uniform1f(uniforms.pixel,ratio);gl.drawArrays(gl.POINTS,0,14000);if(first){first=false;status.textContent=gl.getError()===gl.NO_ERROR?"WebGL2 // 14,000 particles":"WebGL draw failed";}requestAnimationFrame(frame);}
   requestAnimationFrame(frame);
   return (state, amplitude=0)=>{mode=states[state]??0;energy=Math.min(1,Math.max(0,amplitude));};
 }

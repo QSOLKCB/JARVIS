@@ -22,7 +22,11 @@ PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("Local Ollama redirect refused")
+
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
 def digest(path):
     with Path(path).open("rb") as f:
@@ -91,16 +95,29 @@ def chat(text, profanity=3, think=False):
             "prompt": payload, "eval_count": r.get("eval_count"),
             "eval_duration_ns": r.get("eval_duration")}
 
+def audio_format(data):
+    # Admit only browser recording containers and ordinary WAV; no playlists.
+    if data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "wav"
+    if data[:4] == bytes.fromhex("1a45dfa3"):
+        return "matroska"
+    if data[:4] == b"OggS":
+        return "ogg"
+    if data[4:8] == b"ftyp":
+        return "mov"
+    raise ValueError("Unsupported audio container")
+
 def transcribe(data):
     if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_AUDIO:
         raise ValueError("Invalid audio size")
+    fmt = audio_format(data)
     cli = ASSETS / "whisper.cpp/build/bin/whisper-cli"
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         source, wav, output = folder / "input", folder / "input.wav", folder / "out"
         source.write_bytes(data)
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist",
-                        "file,pipe", "-i", str(source), "-t", "30", "-ar", "16000",
+                        "file,pipe", "-f", fmt, "-i", str(source), "-t", "30", "-ar", "16000",
                         "-ac", "1", "-c:a", "pcm_s16le", str(wav)],
                        check=True, timeout=30, capture_output=True)
         subprocess.run([str(cli), "-m", str(ASSETS / "ggml-tiny.en.bin"),

@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# JARVIS local models, recordings and generated evidence
+.runtime/
+evidence/
+*.wav
+*.webm
