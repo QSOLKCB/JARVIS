@@ -7,8 +7,13 @@ Required: green CI, model and dependency provenance review, owner desktop
 microphone/voice/rendering acceptance, emergency judgement qualification.
 No release until these gates are recorded.
 
+## v0.2.0 — JARVIS-002: THE GHOST IN THE MACHINE
+Candidate: streamed final tokens, sentence playback, cooperative interruption,
+opt-in bounded SQLite memory, boot greeting, measured NVIDIA telemetry and
+expanded WebGL2 core. Require real CPU pipeline, streaming tests, desktop
+acceptance and safety/personality qualification before release.
+
 ## Deferred
-- Streaming final tokens, sentence-level speech and cancellable inference.
-- Persistent conversation history, configurable model/voice selection and benchmarks.
+- Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.
 - Immutable dependency lock and independently enforced network-isolation test.

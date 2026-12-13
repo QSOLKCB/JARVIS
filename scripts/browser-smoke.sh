@@ -13,4 +13,4 @@ chrome=$(command -v google-chrome || command -v chromium)
 tmp=$(mktemp -d)
 trap 'kill "$pid" 2>/dev/null || true; rm -rf "$tmp"' EXIT
 "$chrome" --headless --no-sandbox --disable-dev-shm-usage --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --user-data-dir="$tmp/profile" --virtual-time-budget=5000 --dump-dom http://127.0.0.1:8765/ > "$tmp/dom.html"
-grep -F 'WebGL2 // 14,000 particles' "$tmp/dom.html"
+grep -F 'WebGL2 // 24,000 particles' "$tmp/dom.html"

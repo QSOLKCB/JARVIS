@@ -18,3 +18,9 @@ medical or emergency service. Comedy mode does not guarantee good judgement.
 
 The browser is served from loopback; do not expose it to a network.
 The owner must qualify the desktop voice, graphics and personality before tagging.
+
+## JARVIS-002 — THE GHOST IN THE MACHINE (v0.2.0 candidate)
+Streaming final text, sentence-by-sentence Kokoro playback, stop control,
+opt-in SQLite history, measured NVIDIA telemetry, original model-generated
+boot greeting, expanded WebGL2 core and explicitly fictional instruments.
+The approved British voice remains unchanged. See GETTING_STARTED.md for limits.

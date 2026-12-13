@@ -1,6 +1,8 @@
 """Loopback-only HTTP interface; explicit routes, no arbitrary file access."""
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
+from . import ghost, gpu
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import runtime as rt
 
 HOST, PORT = "127.0.0.1", 8765
@@ -8,8 +10,11 @@ ORIGIN = f"http://{HOST}:{PORT}"
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-          "/core.js": ("core.js", "text/javascript; charset=utf-8")}
+          "/core.js": ("core.js", "text/javascript; charset=utf-8"),
+          "/speech.js": ("speech.js", "text/javascript; charset=utf-8")}
 voice = rt.Voice()
+voice_lock = threading.Lock()
+transcribe_lock = threading.Lock()
 
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
@@ -41,14 +46,14 @@ class Handler(BaseHTTPRequestHandler):
             path, mime = STATIC[self.path]
             return self.send(200, (rt.ROOT / "web" / path).read_bytes(), mime)
         if self.path == "/api/telemetry":
-            return self.js(200, rt.telemetry())
+            return self.js(200, {**rt.telemetry(), "gpu":gpu.telemetry()})
         return self.js(404, {"error": "Unknown route"})
 
     def do_POST(self):
         if (not self.allowed() or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("X-Jarvis") != "1"):
             return self.js(403, {"error": "Same-origin request required"})
-        if self.path not in ("/api/transcribe", "/api/chat", "/api/voice"):
+        if self.path not in ("/api/transcribe", "/api/chat", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear"):
             return self.js(404, {"error": "Unknown route"})
         try:
             limit = rt.MAX_AUDIO if self.path == "/api/transcribe" else 8192
@@ -61,24 +66,84 @@ class Handler(BaseHTTPRequestHandler):
             if len(data) != size:
                 raise ValueError("Incomplete request")
             if self.path == "/api/transcribe":
-                return self.js(200, {"text": rt.transcribe(data)})
+                if not transcribe_lock.acquire(blocking=False):
+                    return self.js(409, {"error":"Transcription busy"})
+                try:
+                    return self.js(200, {"text": rt.transcribe(data)})
+                finally:
+                    transcribe_lock.release()
             obj = json.loads(data)
             if not isinstance(obj, dict):
                 raise ValueError("Expected object")
+            if self.path == "/api/cancel":
+                return self.js(200, {"requested":ghost.cancel(obj.get("id"))})
+            if self.path == "/api/memory/clear":
+                ghost.clear()
+                return self.js(200, {"cleared":True})
+            if self.path == "/api/stream":
+                return self.stream_reply(ghost.config(obj))
             if self.path == "/api/chat":
-                result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False))
-                result.pop("prompt")
-                return self.js(200, result)
-            return self.send(200, voice.synthesize(obj.get("text")), "audio/wav")
+                import uuid
+                key=str(uuid.uuid4())
+                if ghost.acquire(key) is None:
+                    return self.js(409, {"error":"Inference busy"})
+                try:
+                    result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False))
+                    result.pop("prompt")
+                    return self.js(200, result)
+                finally:
+                    ghost.release(key)
+            if not voice_lock.acquire(blocking=False):
+                return self.js(409, {"error":"Voice busy; retry after current sentence"})
+            try:
+                return self.send(200, voice.synthesize(obj.get("text"), obj.get("speed",1.0)), "audio/wav")
+            finally:
+                voice_lock.release()
         except (ValueError, TypeError, KeyError):
             return self.js(400, {"error": "Invalid input"})
         except Exception as exc:
             self.log_error("Inference error: %s", type(exc).__name__)
             return self.js(503, {"error": "Local inference failed; inspect terminal and run doctor"})
 
+    def stream_reply(self, c):
+        event=ghost.acquire(c["id"])
+        if event is None:
+            return self.js(409, {"error":"Inference busy; previous request may still be stopping"})
+        def emit(frame):
+            self.wfile.write(json.dumps(frame,ensure_ascii=False).encode()+b"\n")
+            self.wfile.flush()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type","application/x-ndjson")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Cross-Origin-Resource-Policy","same-origin")
+            self.send_header("Connection","close")
+            self.end_headers()
+            self.close_connection=True
+            from contextlib import closing
+            with closing(ghost.stream(c,event)) as frames:
+                for frame in frames:
+                    emit(frame)
+        except (BrokenPipeError,ConnectionResetError,TimeoutError):
+            event.set()
+        except ghost.Cancelled:
+            try:
+                emit({"type":"cancelled"})
+            except OSError:
+                pass
+        except Exception as exc:
+            self.log_error("Stream failed: %s",type(exc).__name__)
+            try:
+                emit({"type":"error","error":"Local inference failed; inspect terminal"})
+            except OSError:
+                pass
+        finally:
+            ghost.release(c["id"])
+
 def serve():
     rt.check_assets()
     rt.model_identity()
-    with HTTPServer((HOST, PORT), Handler) as server:
+    with ThreadingHTTPServer((HOST, PORT), Handler) as server:
         print(f"JARVIS: {ORIGIN}", flush=True)
         server.serve_forever()

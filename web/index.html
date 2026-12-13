@@ -1,13 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JARVIS | QSOL-IMC</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><div><small>QSOL-IMC / LOCAL INTELLIGENCE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE AWAKENING // 001</div></header>
-<main><aside><h2>MEASURED TELEMETRY</h2><p id="telemetry">Waiting for local telemetry</p><h2>PERSONALITY</h2>
-<label>Profanity <output id="level">3</output><input id="profanity" type="range" min="0" max="5" value="3"></label>
-<label><input id="think" type="checkbox"> Quantum superintelligence (thinking mode)</label><p class="muted">No quantum hardware. No tools. No cloud inference.</p></aside>
-<section class="chamber"><div class="reticle"></div><canvas id="core" aria-label="Classical quantum-inspired particle animation"></canvas>
-<div class="corelabel">CLASSICAL GPU SIMULATION / NOT QUANTUM COMPUTING</div><h2 id="state" role="status">IDLE</h2><p id="graphics"></p></section>
-<aside><h2>OPERATOR CHANNEL</h2><p class="muted">Real local inference. Genuine contempt.</p><div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Stop playback</button></aside>
+<body><header><div><small>QSOL-IMC / LOCAL INTELLIGENCE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE GHOST IN THE MACHINE // 002</div></header>
+<main><aside><h2>MEASURED TELEMETRY</h2><p id="telemetry">Waiting for local telemetry</p><p id="gpu">Waiting for GPU telemetry</p><h2>PERSONALITY</h2>
+<label>Profanity <output id="profanityValue">3</output><input id="profanity" type="range" min="0" max="5" value="3"></label>
+<label>Sarcasm <output id="sarcasmValue">3</output><input id="sarcasm" type="range" min="0" max="5" value="3"></label>
+<label>Verbosity <output id="verbosityValue">1</output><input id="verbosity" type="range" min="0" max="2" value="1"></label>
+<label>Voice speed <output id="speedValue">1</output><input id="speed" type="range" min=".75" max="1.5" step=".05" value="1"></label>
+<label><input id="think" type="checkbox"> Quantum superintelligence (thinking mode)</label>
+<label><input id="memory" type="checkbox"> Remember completed turns locally (opt-in)</label><button id="clearMemory">Clear saved memory</button>
+<p class="muted">No quantum hardware. No tools. No cloud inference.</p></aside>
+<section class="chamber"><div class="reticle"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><canvas id="core" aria-label="Classical quantum-inspired particle animation"></canvas>
+<div class="corelabel">CLASSICAL GPU SIMULATION / NOT QUANTUM COMPUTING</div><h2 id="state" role="status">IDLE</h2><p id="graphics"></p><button id="boot">INITIATE CORE</button>
+<div class="fiction"><h2>SATIRICAL INSTRUMENTS — FICTION</h2><p>AGI status: marketing department</p><p>Operator competence: under investigation</p><p>Blockchain integration: absolutely not</p></div></section>
+<aside><h2>OPERATOR CHANNEL</h2><p class="muted">Real local inference. Genuine contempt.</p><div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Interrupt / shut up</button></aside>
 <section class="command"><form id="form"><label for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
 <button id="record">Record</button><span id="note" role="status"></span></section></main>
 <footer>ARTIFICIAL INTELLIGENCE. GENUINE CONTEMPT. // LOCAL EXPERIMENT</footer><script type="module" src="/app.js"></script></body></html>
