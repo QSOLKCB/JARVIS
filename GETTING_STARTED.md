@@ -42,4 +42,8 @@ observed digest, not an independent expected digest. Do not use a cloud model.
 The initial dependency solve is not yet frozen in a committed uv.lock.
 The first draft uses a bounded single-turn request, not token streaming or
 server-side cancellation. Stop playback only stops playback.
-CI uses a synthetic speech fixture; physical device acceptance is separate.
+CI uses the pinned upstream whisper.cpp samples/jfk.wav human-speech fixture.
+It checks both recognisable clauses of the speech, feeds the observed transcript
+into a controlled summarisation task, synthesizes the actual answer and
+checks its required keyword in the roundtrip transcription. This qualifies
+a controlled CPU pipeline, not general conversation accuracy or physical devices.
