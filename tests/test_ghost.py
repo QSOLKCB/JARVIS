@@ -56,11 +56,11 @@ class GhostTests(unittest.TestCase):
     def test_cancelled_turn_not_saved(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"memory.sqlite"
-            source=frames({"message":{"content":"Hello."}},{"done":True})
+            source=frames({"message":{"content":"Hello. "}},{"done":True})
             event=threading.Event()
             with patch.object(ghost.rt,"model_identity",return_value="digest"),patch.object(ghost.rt.OPENER,"open",return_value=source):
                 stream=ghost.stream(self.config(memory=True),event,p)
-                self.assertEqual(next(stream)["text"],"Hello.")
+                self.assertEqual(next(stream)["text"],"Hello. ")
                 event.set()
                 with self.assertRaises(ghost.Cancelled):
                     next(stream)

@@ -9,13 +9,18 @@ export function takeSentences(buffer, final=false) {
     if(text)parts.push(text);
     buffer=buffer.slice(end).trimStart();
   }
+  // Bound long unpunctuated utterances before passing them to the TTS endpoint.
   if(final&&buffer.trim()){parts.push(buffer.trim());buffer="";}
-  return {parts,rest:buffer};
+  const bounded=[];
+  for(let part of parts){while(part.length>1000){let cut=part.lastIndexOf(" ",1000);if(cut<1)cut=1000;bounded.push(part.slice(0,cut).trim());part=part.slice(cut).trimStart();}if(part)bounded.push(part);}
+  while(buffer.length>1000){let cut=buffer.lastIndexOf(" ",1000);if(cut<1)cut=1000;bounded.push(buffer.slice(0,cut).trim());buffer=buffer.slice(cut).trimStart();}
+  return {parts:bounded,rest:buffer};
 }
 export function parseFrame(line) {
   const frame=JSON.parse(line);
-  if(!["delta","done","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
+  if(!["delta","done","incomplete","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
   if(frame.type==="delta"&&typeof frame.text!=="string")throw Error("Invalid token");
+  if(frame.type==="incomplete"&&(!["token_budget","character_budget","raw_character_budget"].includes(frame.reason)||frame.memory_saved!==false))throw Error("Invalid incomplete disposition");
   return frame;
 }
 

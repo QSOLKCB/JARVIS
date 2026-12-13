@@ -6,7 +6,7 @@ import re
 CUE = re.compile(r"\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)\s*[.!…]?\*{1,2}",re.I)
 UNIT = re.compile(r"\s+|[^\s]+")
 LEADING = re.compile(r"^\*{1,3}(?=[^\W\d_])")
-TRAILING = re.compile(r"(?<=[^\W\d_.,!?;:'’\"”])\*{1,3}$|(?<=[.,!?;:'’\"”])\*{1,3}$")
+TRAILING = re.compile(r"(?<=[^\W\d_]|[.,!?;:'’\"”])\*{1,3}(?=[.,!?;:'’\"”]*$)")
 
 class PlainStream:
     def __init__(self):
