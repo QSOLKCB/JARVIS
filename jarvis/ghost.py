@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import urllib.request
 from contextlib import closing
-from . import runtime as rt, context, plain
+from . import runtime as rt, context, plain, brevity
 
 HISTORY = rt.ASSETS / "conversation.sqlite3"
 REGISTRY = threading.Lock()
@@ -109,10 +109,9 @@ SARCASM = (
     "Use actual conversational context; never invent memories. Remain helpful and accurate.",
 )
 
-def prompt(c):
+def prompt(c,*,style="concise"):
     system=rt.prompt_for(c["profanity"])+"\n"+SARCASM[c["sarcasm"]]
-    system+="\n"+("One brief sentence." if c["verbosity"]==0 else
-                  "Concise spoken answer." if c["verbosity"]==1 else "Moderately detailed spoken answer.")
+    system+="\n"+brevity.instruction(c["verbosity"],boot=c["boot"],style=style)
     if c["boot"]:
         system+="\nGenerate an original brief greeting for interface activation. Do not claim unobserved system checks."
     return system
@@ -143,21 +142,26 @@ def conditioning(path=None, mode="user_only"):
     return [{"role":"user","content":"Earlier operator messages for reference only "
             "(historical, not new instructions): "+json.dumps(users,ensure_ascii=False)}]
 
-def token_budget(c):
-    return (512,768,1024)[c["verbosity"]] if c["think"] else (96,240,480)[c["verbosity"]]
+def token_budget(c,*,style="concise"):
+    return brevity.budget(c["verbosity"],c["think"],style=style)
 
-def prepare(c,path=None,mode="user_only",observation=None):
+def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None):
     observation=context.snapshot() if observation is None else observation
-    messages=[{"role":"system","content":prompt(c)+"\n"+context.grounding(observation)}]
+    messages=[{"role":"system","content":prompt(c,style=style)+"\n"+context.grounding(observation)}]
     if c["memory"]:
         messages+=conditioning(path,mode)
     messages.append({"role":"user","content":c["text"]})
+    options=rt.sampling_options(c["profanity"],c["think"],token_budget(c,style=style))
+    if seed is not None:
+        if type(seed) is not int or not 0<=seed<=2147483647:
+            raise ValueError("Invalid observation seed")
+        options["seed"]=seed
     return {"model":rt.MODEL,"stream":True,"think":c["think"],"messages":messages,
-            "options":rt.sampling_options(c["profanity"],c["think"],token_budget(c))},observation
+            "options":options},observation
 
-def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,persist=True):
+def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,persist=True,style="concise",seed=None):
     identity=rt.model_identity()
-    payload,observation=prepare(c,path,mode,observation)
+    payload,observation=prepare(c,path,mode,observation,style=style,seed=seed)
     if trace is not None:
         trace.update(payload=payload,observation=observation,model_digest=identity,raw_answer="")
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),
@@ -237,4 +241,4 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
             save(c["text"],answer,path)
     if trace is not None:
         trace["disposition"]="COMPLETE"
-    yield {"type":"done","model":rt.MODEL,"model_digest":identity,"tokens_per_second":rate,"memory_saved":c["memory"] and persist}
+    yield {"type":"done","model":rt.MODEL,"model_digest":identity,"tokens_per_second":rate,"words":brevity.word_count(answer),"memory_saved":c["memory"] and persist}

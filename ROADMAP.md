@@ -24,6 +24,12 @@ conditioning, conservative plain-text presentation, repetition controls and
 explicit incomplete dispositions. Compare three context modes using synthetic
 observations; do not claim a behavioural improvement without review.
 
+## JARVIS-002D — THE ART OF SHUTTING UP
+Soft conversational word targets and a one-comeback policy, with technical and
+urgent guidance taking priority. Compare the previous verbosity policy against
+002D using paired real-model observations. No canned responses or hard word cuts.
+002C endurance/attractor investigation remains separate and deferred.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.
