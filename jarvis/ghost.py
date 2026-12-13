@@ -151,6 +151,8 @@ def stream(c,event,path=None):
         raise Cancelled("Cancelled")
     if terminal is None:
         raise RuntimeError("Incomplete model stream")
+    if terminal.get("done_reason")=="length":
+        raise RuntimeError("Model response truncated by token budget")
     answer=rt.validate_text(answer)
     if rt.model_identity()!=identity:
         raise RuntimeError("Model identity changed")
