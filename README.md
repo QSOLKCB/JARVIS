@@ -24,3 +24,7 @@ Streaming final text, sentence-by-sentence Kokoro playback, stop control,
 opt-in SQLite history, measured NVIDIA telemetry, original model-generated
 boot greeting, expanded WebGL2 core and explicitly fictional instruments.
 The approved British voice remains unchanged. See GETTING_STARTED.md for limits.
+
+## JARVIS-002A — THE ETIQUETTE MALFUNCTION
+Sharper personality settings and cleaner speech, with recorded real-model
+observations. No model modification; no new dependencies.

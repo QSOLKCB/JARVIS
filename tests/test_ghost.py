@@ -20,7 +20,7 @@ class GhostTests(unittest.TestCase):
         prompt=ghost.prompt(self.config(profanity=5))
         self.assertIn("Maximum profanity",prompt)
         self.assertIn("never suggest alcohol",prompt)
-        self.assertIn("avoid generic refusals",prompt)
+        self.assertIn("Avoid generic refusals",prompt)
         self.assertIn("No sarcasm",ghost.prompt(self.config(sarcasm=0)))
         for bad in (True,6,-1,"5"):
             with self.assertRaises(ValueError):

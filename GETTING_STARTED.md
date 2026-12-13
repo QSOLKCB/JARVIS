@@ -69,3 +69,19 @@ Satirical instruments are fictional and never fed to the model as measurements.
 Personality sliders are prompt instructions, not guaranteed output constraints.
 WebGL2 is retained; WebGPU, robust punctuation segmentation and hard cancellation
 are deferred. A single inference stream and single TTS worker are admitted.
+
+## Etiquette Malfunction
+
+Set sarcasm and profanity to 5 for sharp adult banter. At profanity 4–5 in
+non-thinking mode the runtime uses temperature 0.8 and top_p 0.9; professional
+and thinking modes retain temperature 0.4. The display retains actual model
+text; recognised marked theatrical cues are omitted only from speech.
+No weights or voice assets change. These settings are not safety guarantees.
+
+Run the synthetic real-model observation suite (choose a fresh output directory):
+
+    uv run --offline --no-sync python -m jarvis.etiquette_probe --output evidence/jarvis-002a-local
+    (cd evidence/jarvis-002a-local && sha256sum -c SHA256SUMS)
+
+No history is read or written. The CPU CI uses 0.6B; desktop uses 8B. Lexical
+counts are diagnostic only; read the actual outputs before judging quality.

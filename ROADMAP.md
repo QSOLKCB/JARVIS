@@ -13,6 +13,11 @@ opt-in bounded SQLite memory, boot greeting, measured NVIDIA telemetry and
 expanded WebGL2 core. Require real CPU pipeline, streaming tests, desktop
 acceptance and safety/personality qualification before release.
 
+## JARVIS-002A — THE ETIQUETTE MALFUNCTION
+Maintenance of v0.2.0 candidate: explicit personality levels, high-comedy sampling,
+spoken stage-cue suppression and real model observations. Human qualification
+of contextual humour, honesty and serious guidance remains required.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.
