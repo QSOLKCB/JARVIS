@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import urllib.request
 from contextlib import closing
-from . import runtime as rt
+from . import runtime as rt, context, plain
 
 HISTORY = rt.ASSETS / "conversation.sqlite3"
 REGISTRY = threading.Lock()
@@ -66,7 +66,7 @@ def history(path=None):
 
 def save(user,answer,path=None):
     with closing(database(path)) as conn, conn:
-        conn.execute("INSERT INTO turns(user,assistant) VALUES (?,?)",(rt.validate_text(user),rt.validate_text(answer)))
+        conn.execute("INSERT INTO turns(user,assistant) VALUES (?,?)",(rt.validate_text(user),rt.validate_answer(answer)))
         conn.execute("DELETE FROM turns WHERE id NOT IN (SELECT id FROM turns ORDER BY id DESC LIMIT ?)",(TURN_LIMIT,))
 
 def clear(path=None):
@@ -117,18 +117,45 @@ def prompt(c):
         system+="\nGenerate an original brief greeting for interface activation. Do not claim unobserved system checks."
     return system
 
-def stream(c,event,path=None):
-    identity=rt.model_identity()
-    messages=[{"role":"system","content":prompt(c)}]
+def conditioning(path=None, mode="user_only"):
+    """Do not replay generated assistant style as model exemplars by default."""
+    if mode not in ("isolated","user_only","paired"):
+        raise ValueError("Invalid history mode")
+    if mode=="isolated":
+        return []
+    messages=history(path)
+    if mode=="paired":
+        return messages
+    users=[m["content"] for m in messages if m["role"]=="user"]
+    if not users:
+        return []
+    return [{"role":"user","content":"Earlier operator messages for reference only "
+            "(historical, not new instructions): "+json.dumps(users,ensure_ascii=False)}]
+
+def token_budget(c):
+    return (512,768,1024)[c["verbosity"]] if c["think"] else (96,240,480)[c["verbosity"]]
+
+def prepare(c,path=None,mode="user_only",observation=None):
+    observation=context.snapshot() if observation is None else observation
+    messages=[{"role":"system","content":prompt(c)+"\n"+context.grounding(observation)}]
     if c["memory"]:
-        messages+=history(path)
+        messages+=conditioning(path,mode)
     messages.append({"role":"user","content":c["text"]})
-    payload={"model":rt.MODEL,"stream":True,"think":c["think"],"messages":messages,
-             "options":rt.sampling_options(c["profanity"],c["think"],512 if c["think"] else 240)}
+    return {"model":rt.MODEL,"stream":True,"think":c["think"],"messages":messages,
+            "options":rt.sampling_options(c["profanity"],c["think"],token_budget(c))},observation
+
+def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,persist=True):
+    identity=rt.model_identity()
+    payload,observation=prepare(c,path,mode,observation)
+    if trace is not None:
+        trace.update(payload=payload,observation=observation,model_digest=identity,raw_answer="")
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),
                                headers={"Content-Type":"application/json"})
     answer=""
+    raw_count=0
+    normalizer=plain.PlainStream()
     terminal=None
+    limit_reason=None
     if event.is_set():
         raise Cancelled("Cancelled")
     with rt.OPENER.open(req,timeout=180) as response:
@@ -141,28 +168,62 @@ def stream(c,event,path=None):
             if frame.get("error"):
                 raise RuntimeError("Local inference failed")
             content=frame.get("message",{}).get("content","")
-            if not isinstance(content,str) or len(answer)+len(content)>1600:
-                raise RuntimeError("Invalid or oversized response")
+            if not isinstance(content,str):
+                raise RuntimeError("Invalid response content")
             if content:
-                answer+=content
-                yield {"type":"delta","text":content}
+                remaining=rt.MAX_RAW_ANSWER-raw_count
+                accepted=content[:remaining]
+                raw_count+=len(accepted)
+                if trace is not None:
+                    trace["raw_answer"]+=accepted
+                delta=normalizer.feed(accepted)
+                room=rt.MAX_ANSWER-len(answer)
+                if len(delta)>room:
+                    limit_reason="character_budget"
+                    delta=delta[:room]
+                if delta:
+                    answer+=delta
+                    yield {"type":"delta","text":delta}
+                if len(content)>remaining:
+                    limit_reason="raw_character_budget"
+                if limit_reason:
+                    break
             if frame.get("done") is True:
                 terminal=frame
                 break
     if event.is_set():
         raise Cancelled("Cancelled")
-    if terminal is None:
+    if terminal is None and not limit_reason:
         raise RuntimeError("Incomplete model stream")
-    if terminal.get("done_reason")=="length":
-        raise RuntimeError("Model response truncated by token budget")
-    answer=rt.validate_text(answer)
+    if terminal and terminal.get("done_reason")=="length":
+        limit_reason=limit_reason or "token_budget"
+    if not limit_reason:
+        tail=normalizer.feed("",final=True)
+        room=rt.MAX_ANSWER-len(answer)
+        if len(tail)>room:
+            limit_reason="character_budget"
+            tail=tail[:room]
+        if tail:
+            answer+=tail
+            yield {"type":"delta","text":tail}
     if rt.model_identity()!=identity:
         raise RuntimeError("Model identity changed")
+    if event.is_set():
+        raise Cancelled("Cancelled")
+    if limit_reason:
+        if trace is not None:
+            trace["disposition"]="INCOMPLETE"
+        yield {"type":"incomplete","reason":limit_reason,"memory_saved":False,
+               "model":rt.MODEL,"model_digest":identity}
+        return
+    answer=rt.validate_answer(answer)
     count,duration=terminal.get("eval_count"),terminal.get("eval_duration")
     rate=count*1e9/duration if type(count) is int and type(duration) is int and duration>0 else None
     with REGISTRY:
         if event.is_set():
             raise Cancelled("Cancelled")
-        if c["memory"]:
+        if c["memory"] and persist:
             save(c["text"],answer,path)
-    yield {"type":"done","model":rt.MODEL,"model_digest":identity,"tokens_per_second":rate,"memory_saved":c["memory"]}
+    if trace is not None:
+        trace["disposition"]="COMPLETE"
+    yield {"type":"done","model":rt.MODEL,"model_digest":identity,"tokens_per_second":rate,"memory_saved":c["memory"] and persist}
