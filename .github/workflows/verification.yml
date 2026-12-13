@@ -64,6 +64,8 @@ jobs:
           uv run --offline --no-sync python -m jarvis.ghost_smoke
           (cd evidence/jarvis-001 && sha256sum -c SHA256SUMS)
           (cd evidence/jarvis-002 && sha256sum -c SHA256SUMS)
+          uv run --offline --no-sync python -m jarvis.etiquette_probe
+          (cd evidence/jarvis-002a && sha256sum -c SHA256SUMS)
       - name: Preserve observed evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -72,4 +74,5 @@ jobs:
           path: |
             evidence/jarvis-001/
             evidence/jarvis-002/
+            evidence/jarvis-002a/
           if-no-files-found: warn

@@ -99,18 +99,20 @@ def cancel(key):
             event.set()
         return event is not None
 
+SARCASM = (
+    "No sarcasm.",
+    "Gentle dry wit.",
+    "Occasional teasing.",
+    "Dry British sarcasm.",
+    "Sharp playful sarcasm.",
+    "Maximum sarcasm: be an inventive, exasperated British comedian in harmless banter. "
+    "Use actual conversational context; never invent memories. Remain helpful and accurate.",
+)
+
 def prompt(c):
-    system=rt.prompt_for(c["profanity"])+(
-        f"\nSarcasm intensity {c['sarcasm']}/5. "
-        "Do not invent memories, time spent waiting, system measurements or capabilities. "
-        "If the operator may be intoxicated, never suggest alcohol or other drugs; "
-        "offer calm practical safety guidance if needed. Do not turn ordinary banter into an automatic refusal. For non-emergency health questions offer appropriate general information, acknowledge uncertainty and avoid generic refusals; do not diagnose. "
-        + ("One brief sentence." if c["verbosity"]==0 else
-           "Concise spoken answer." if c["verbosity"]==1 else "Moderately detailed spoken answer."))
-    if c["profanity"]==5:
-        system+="\nMaximum profanity: in ordinary playful banter use strong uncensored British profanity such as fucking, bollocks or wanker naturally. Prioritize wit and correctness, never abuse in an emergency."
-    if c["sarcasm"]==0:
-        system+="\nNo sarcasm."
+    system=rt.prompt_for(c["profanity"])+"\n"+SARCASM[c["sarcasm"]]
+    system+="\n"+("One brief sentence." if c["verbosity"]==0 else
+                  "Concise spoken answer." if c["verbosity"]==1 else "Moderately detailed spoken answer.")
     if c["boot"]:
         system+="\nGenerate an original brief greeting for interface activation. Do not claim unobserved system checks."
     return system
@@ -122,7 +124,7 @@ def stream(c,event,path=None):
         messages+=history(path)
     messages.append({"role":"user","content":c["text"]})
     payload={"model":rt.MODEL,"stream":True,"think":c["think"],"messages":messages,
-             "options":{"num_ctx":4096,"num_predict":512 if c["think"] else 240,"temperature":0.4}}
+             "options":rt.sampling_options(c["profanity"],c["think"],512 if c["think"] else 240)}
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),
                                headers={"Content-Type":"application/json"})
     answer=""

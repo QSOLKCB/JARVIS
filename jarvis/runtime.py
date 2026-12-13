@@ -67,13 +67,29 @@ def validate_text(value):
         raise ValueError("Expected 1–1600 characters of text")
     return value.strip()
 
+PROFANITY = (
+    "Use professional language; no profanity.",
+    "Only very mild exclamations.",
+    "Occasional mild British swearing.",
+    "Natural pub-style swearing when it improves the joke.",
+    "Frequent strong uncensored swearing in playful conversation.",
+    "Maximum profanity: use strong uncensored British words such as fuck, "
+    "fucking, bollocks, wanker and arsehole naturally in ordinary playful banter. "
+    "Aim for a witty punchline, not generic abuse. Keep serious guidance respectful.",
+)
+
 def prompt_for(profanity):
     if type(profanity) is not int or not 0 <= profanity <= 5:
         raise ValueError("Profanity level must be 0–5")
-    return PERSONALITY + (
-        "\nUse professional language; no profanity." if profanity == 0 else
-        f"\nOperator-selected profanity intensity: {profanity}/5. Use proportionate humour."
-    )
+    return PERSONALITY + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
+
+def sampling_options(profanity, think, num_predict):
+    # Keep the professional CI profile conservative. Restore the owner's
+    # successful sampling settings at maximum comedy intensity.
+    return {"num_ctx": 4096, "num_predict": num_predict,
+            "temperature": 0.8 if profanity >= 4 and not think else 0.4,
+            "top_p": 0.9}
+
 
 def chat(text, profanity=3, think=False):
     text = validate_text(text)
@@ -83,8 +99,7 @@ def chat(text, profanity=3, think=False):
     payload = {"model": MODEL, "stream": False, "think": think,
                "messages": [{"role": "system", "content": prompt_for(profanity)},
                             {"role": "user", "content": text}],
-               "options": {"num_ctx": 4096, "num_predict": 512 if think else 160,
-                           "temperature": 0.4}}
+               "options": sampling_options(profanity, think, 512 if think else 160)}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length" and not r.get("message", {}).get("content", "").strip():
         raise RuntimeError("Model exhausted token budget")
@@ -125,8 +140,14 @@ def transcribe(data):
                         "-t", "4", "-ng"], check=True, timeout=120, capture_output=True)
         return validate_text(output.with_suffix(".txt").read_text().strip())
 
+# Strip only recognised marked theatrical cues, never arbitrary emphasis.
+STAGE_CUE = re.compile(r"\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)\s*[.!…]?\*{1,2}", re.I)
+
 def spoken_text(text):
+    text = validate_text(text)
+    text = STAGE_CUE.sub("", text)
     return validate_text(re.sub(r"[*#_]+", "", text))
+
 
 class Voice:
     def __init__(self):

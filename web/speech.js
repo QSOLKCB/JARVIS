@@ -18,3 +18,9 @@ export function parseFrame(line) {
   if(frame.type==="delta"&&typeof frame.text!=="string")throw Error("Invalid token");
   return frame;
 }
+
+// Only the speech channel omits marked performance directions.
+// Preserve the original visible response and all meaningful emphasis.
+export function spokenSentence(text) {
+  return text.replace(/\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)\s*[.!…]?\*{1,2}/gi,"").replace(/[*#_]+/g,"").trim();
+}
