@@ -21,7 +21,8 @@ def snapshot():
         host=None
     measured=gpu.telemetry()
     # Cap prompt size; omit names (which could contain arbitrary vendor text).
-    devices=[{k:d.get(k) for k in ("index","temperature_c","used_mib","total_mib","util_percent")}
+    devices=[{"index":int(d["index"]) if str(d["index"]).isascii() and str(d["index"]).isdigit() and len(str(d["index"]))<=6 else None,
+              **{k:d.get(k) for k in ("temperature_c","used_mib","total_mib","util_percent")}}
              for d in measured["devices"][:4]]
     return {"captured_at_utc":datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "host":host,"gpu":{"available":bool(devices),"devices":devices,

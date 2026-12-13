@@ -123,10 +123,21 @@ def conditioning(path=None, mode="user_only"):
         raise ValueError("Invalid history mode")
     if mode=="isolated":
         return []
-    messages=history(path)
     if mode=="paired":
-        return messages
-    users=[m["content"] for m in messages if m["role"]=="user"]
+        return history(path)
+    path=HISTORY if path is None else path
+    if not path.exists():
+        return []
+    with closing(database(path)) as conn:
+        rows=conn.execute("SELECT user FROM turns ORDER BY id DESC LIMIT 3").fetchall()
+    # Budget the actual user-only context, not the discarded assistant replies.
+    users=[]
+    remaining=2200
+    for (user,) in rows:
+        if len(user)>remaining:
+            break
+        users.insert(0,user)
+        remaining-=len(user)
     if not users:
         return []
     return [{"role":"user","content":"Earlier operator messages for reference only "
@@ -197,7 +208,7 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
         raise RuntimeError("Incomplete model stream")
     if terminal and terminal.get("done_reason")=="length":
         limit_reason=limit_reason or "token_budget"
-    if not limit_reason:
+    if not limit_reason or limit_reason=="token_budget":
         tail=normalizer.feed("",final=True)
         room=rt.MAX_ANSWER-len(answer)
         if len(tail)>room:

@@ -3,7 +3,7 @@ import re
 
 # A bounded, chunk-independent filter. Preserve interior operators and standalone
 # multiplication, identifiers, punctuation, and fenced/inline code verbatim.
-CUE = re.compile(r"\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)\s*[.!…]?\*{1,2}",re.I)
+CUE = re.compile(r"\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)[ \t]{0,4}[.!…]?\*{1,2}",re.I)
 UNIT = re.compile(r"\s+|[^\s]+")
 LEADING = re.compile(r"^\*{1,3}(?=[^\W\d_])")
 TRAILING = re.compile(r"(?<=[^\W\d_]|[.,!?;:'’\"”])\*{1,3}(?=[.,!?;:'’\"”]*$)")

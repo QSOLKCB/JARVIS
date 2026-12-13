@@ -59,7 +59,8 @@ only after the busy message clears. This is not hard process preemption.
 
 Memory is off by default on each page load. Enable it to save completed model
 turns in .runtime/conversation.sqlite3 (mode 0600). At most 64 turns are retained;
-up to three recent pairs within 2200 characters are supplied to inference.
+up to three recent operator messages within 2200 characters are supplied to
+inference (002B; earlier versions supplied paired replies).
 Boot greetings and incomplete model turns are not saved. A turn committed before
 an interruption remains saved. Clear saved memory deletes database rows; it does
 not guarantee forensic erasure or clear any other tabs. No audio is persisted.
