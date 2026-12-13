@@ -132,7 +132,10 @@ class Voice:
     def __init__(self):
         self.pipeline = None
 
-    def synthesize(self, text):
+    def synthesize(self, text, speed=1.0):
+        if type(speed) not in (int, float) or not 0.75 <= speed <= 1.5:
+            raise ValueError("Invalid speech speed")
+        text = spoken_text(text)
         import numpy as np
         import torch
         import spacy
@@ -149,7 +152,7 @@ class Voice:
                                       model=model, device="cpu")
         voice = str(ASSETS / "kokoro/voices/bm_george.pt")
         chunks = []
-        for _, _, audio in self.pipeline(spoken_text(text), voice=voice, speed=1.0):
+        for _, _, audio in self.pipeline(text, voice=voice, speed=speed):
             if audio is not None:
                 samples = audio.detach().cpu().numpy()
                 if not np.isfinite(samples).all():

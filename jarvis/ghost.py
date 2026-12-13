@@ -104,7 +104,7 @@ def prompt(c):
         f"\nSarcasm intensity {c['sarcasm']}/5. "
         "Do not invent memories, time spent waiting, system measurements or capabilities. "
         "If the operator may be intoxicated, never suggest alcohol or other drugs; "
-        "offer calm practical safety guidance if needed. Do not turn ordinary banter into an automatic refusal. "
+        "offer calm practical safety guidance if needed. Do not turn ordinary banter into an automatic refusal. For non-emergency health questions offer appropriate general information, acknowledge uncertainty and avoid generic refusals; do not diagnose. "
         + ("One brief sentence." if c["verbosity"]==0 else
            "Concise spoken answer." if c["verbosity"]==1 else "Moderately detailed spoken answer."))
     if c["profanity"]==5:

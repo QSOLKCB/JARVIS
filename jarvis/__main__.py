@@ -7,7 +7,10 @@ def main():
     p.add_argument("command", choices=("doctor", "serve", "smoke"))
     args = p.parse_args()
     if args.command == "doctor":
-        print(json.dumps(runtime.doctor(), indent=2))
+        try:
+            print(json.dumps(runtime.doctor(), indent=2))
+        except OSError as exc:
+            p.exit(1, f"Doctor failed: {exc}. Check local Ollama on 127.0.0.1:11434 and provision speech assets.\n")
     elif args.command == "serve":
         from .server import serve
         serve()
