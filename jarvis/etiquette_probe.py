@@ -31,14 +31,15 @@ def probe(out):
     try:
         for key,text,p,s in CASES:
             c=ghost.config({"id":str(uuid.uuid4()),"text":text,"profanity":p,"sarcasm":s})
-            frames=list(ghost.stream(c,threading.Event()))
+            trace={}
+            frames=list(ghost.stream(c,threading.Event(),trace=trace))
             answer="".join(f["text"] for f in frames if f["type"]=="delta")
-            if frames[-1]["type"]!="done" or frames[-1]["model_digest"]!=identity:
+            if frames[-1]["type"] not in ("done","incomplete") or frames[-1]["model_digest"]!=identity:
                 raise RuntimeError("Incomplete probe or changed model")
-            results.append({"id":key,"system_prompt":ghost.prompt(c),"answer":answer,
+            results.append({"id":key,"request":trace,"disposition":frames[-1],"answer":answer,
                             "strong_profanity_matches":STRONG.findall(answer),
                             "generic_refusal_prefix":bool(re.match(r"\s*(?:i['’]m afraid i can['’]t|i cannot assist)",answer,re.I)),
-                            "tokens_per_second":frames[-1]["tokens_per_second"],
+                            "tokens_per_second":frames[-1].get("tokens_per_second"),
                             "semantic_review":"NOT_REVIEWED"})
         status="OBSERVED"
     except Exception:

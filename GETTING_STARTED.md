@@ -59,7 +59,8 @@ only after the busy message clears. This is not hard process preemption.
 
 Memory is off by default on each page load. Enable it to save completed model
 turns in .runtime/conversation.sqlite3 (mode 0600). At most 64 turns are retained;
-up to three recent pairs within 2200 characters are supplied to inference.
+up to three recent operator messages within 2200 characters are supplied to
+inference (002B; earlier versions supplied paired replies).
 Boot greetings and incomplete model turns are not saved. A turn committed before
 an interruption remains saved. Clear saved memory deletes database rows; it does
 not guarantee forensic erasure or clear any other tabs. No audio is persisted.
@@ -85,3 +86,30 @@ Run the synthetic real-model observation suite (choose a fresh output directory)
 
 No history is read or written. The CPU CI uses 0.6B; desktop uses 8B. Lexical
 counts are diagnostic only; read the actual outputs before judging quality.
+
+## Personality Invariant
+
+Memory retains completed exchanges, but only earlier operator messages are
+conditioned into live inference by default. Assistant replies remain stored;
+references to an earlier assistant answer may require you to repeat it. This
+is an experimental choice to reduce style feedback, not a proven improvement.
+Every request includes a timestamped local read-only hardware sample and a
+capability description. No tools or shell execution are added. Missing metrics
+remain null; the model may still misinterpret supplied context.
+
+Non-thinking verbosity levels have 96/240/480 token budgets; thinking levels
+512/768/1024. A token or character limit emits an explicit incomplete event,
+never saves that response in memory, and discards the unfinished speech tail.
+Complete sentences already spoken cannot be recalled. The conversational text
+filter removes recognised stage cues and boundary asterisks outside code; it
+is not a general Markdown parser and can alter literal markup in prose.
+The raw model output and exact inference payload are kept in synthetic probes,
+not persisted for ordinary private conversation.
+
+    uv run --offline --no-sync python -m jarvis.personality_probe --output evidence/jarvis-002b-local
+    (cd evidence/jarvis-002b-local && sha256sum -c SHA256SUMS)
+
+The 15 real-model observations use the same synthetic history and a fixed
+hardware snapshot across isolated, user-only and paired modes. They never read
+or write your real conversation history. Outputs require human review; lexical
+metrics, sampling changes and model prompts cannot prove medical safety.

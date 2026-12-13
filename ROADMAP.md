@@ -18,6 +18,12 @@ Maintenance of v0.2.0 candidate: explicit personality levels, high-comedy sampli
 spoken stage-cue suppression and real model observations. Human qualification
 of contextual humour, honesty and serious guidance remains required.
 
+## JARVIS-002B — THE PERSONALITY INVARIANT
+Runtime capability grounding, timestamped local telemetry, user-only history
+conditioning, conservative plain-text presentation, repetition controls and
+explicit incomplete dispositions. Compare three context modes using synthetic
+observations; do not claim a behavioural improvement without review.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.

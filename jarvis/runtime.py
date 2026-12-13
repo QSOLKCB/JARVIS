@@ -16,6 +16,8 @@ ASSETS = ROOT / ".runtime"
 MANIFEST = ROOT / "models/manifest.json"
 MAX_AUDIO = 8 * 1024 * 1024
 MAX_TEXT = 1600
+MAX_ANSWER = 3200
+MAX_RAW_ANSWER = 6400
 MODEL = os.environ.get("JARVIS_MODEL", "qwen3:8b")
 OLLAMA = "http://127.0.0.1:11434"
 PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
@@ -88,22 +90,31 @@ def sampling_options(profanity, think, num_predict):
     # successful sampling settings at maximum comedy intensity.
     return {"num_ctx": 4096, "num_predict": num_predict,
             "temperature": 0.8 if profanity >= 4 and not think else 0.4,
-            "top_p": 0.9}
+            "top_p": 0.9,
+            "repeat_penalty": 1.12 if profanity >= 4 and not think else 1.1,
+            "repeat_last_n": 128 if profanity >= 4 and not think else 64}
 
+
+def validate_answer(value):
+    if not isinstance(value,str) or not value.strip() or len(value)>MAX_ANSWER:
+        raise ValueError("Invalid or oversized answer")
+    return value.strip()
 
 def chat(text, profanity=3, think=False):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
+    from . import context, plain
     identity = model_identity()
+    observation=context.snapshot()
     payload = {"model": MODEL, "stream": False, "think": think,
-               "messages": [{"role": "system", "content": prompt_for(profanity)},
+               "messages": [{"role": "system", "content": prompt_for(profanity)+"\n"+context.grounding(observation)},
                             {"role": "user", "content": text}],
                "options": sampling_options(profanity, think, 512 if think else 160)}
     r = api("/api/chat", payload)
-    if r.get("done_reason") == "length" and not r.get("message", {}).get("content", "").strip():
-        raise RuntimeError("Model exhausted token budget")
-    answer = validate_text(r["message"]["content"])
+    if r.get("done_reason") == "length":
+        raise RuntimeError("Model exhausted token budget; incomplete response")
+    answer = validate_answer(plain.normalize(r["message"]["content"]))
     if model_identity() != identity:
         raise RuntimeError("Model identity changed during inference")
     return {"answer": answer, "model": MODEL, "model_digest": identity,

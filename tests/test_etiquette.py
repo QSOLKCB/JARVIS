@@ -10,7 +10,8 @@ KEY="00000000-0000-4000-8000-000000000002"
 class EtiquetteTests(unittest.TestCase):
     def test_sampling_profiles(self):
         self.assertEqual(rt.sampling_options(5,False,240),
-            {"num_ctx":4096,"num_predict":240,"temperature":0.8,"top_p":0.9})
+            {"num_ctx":4096,"num_predict":240,"temperature":0.8,"top_p":0.9,
+             "repeat_penalty":1.12,"repeat_last_n":128})
         self.assertEqual(rt.sampling_options(0,False,160)["temperature"],0.4)
         self.assertEqual(rt.sampling_options(5,True,512)["temperature"],0.4)
 
