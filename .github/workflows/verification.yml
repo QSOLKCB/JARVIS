@@ -21,6 +21,13 @@ jobs:
       - run: bun test
       - name: Headless WebGL dashboard (software GPU)
         run: bash scripts/browser-smoke.sh
+      - name: Preserve graphics evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jarvis-003-graphics-evidence
+          path: evidence/jarvis-003/
+          if-no-files-found: warn
   real-cpu-pipeline:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
