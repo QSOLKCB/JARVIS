@@ -1,16 +1,7 @@
 """Read-only runtime grounding. Measurements are snapshots, not actions."""
 import datetime
 import json
-from . import gpu
-
-CAPABILITIES = (
-    "You generate text through a local language model; you cannot perform physical "
-    "actions, execute commands, change settings, start the renderer or run simulations. "
-    "The browser renders a classical WebGL2 particle animation; its state is not known "
-    "to you. The operator can click INITIATE CORE to request a greeting. "
-    "Do not confuse fictional instruments with measurements. State uncertainty, "
-    "correct false premises explicitly (even when joking), and never guess telemetry."
-)
+from . import gpu, capabilities
 
 def snapshot():
     from . import runtime as rt
@@ -28,8 +19,8 @@ def snapshot():
             "host":host,"gpu":{"available":bool(devices),"devices":devices,
                               "omitted_devices":max(0,len(measured["devices"])-4)}}
 
-def grounding(observation):
-    return CAPABILITIES + (
+def grounding(observation,*,memory=False):
+    return capabilities.describe(observation,memory=memory) + (
         "\nRead-only sample taken before inference, not a live sensor feed. "
         "Null means unavailable. Use only these values if asked; identify the sample time. "
         "Do not guess missing values. Measurements JSON: "

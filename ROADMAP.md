@@ -30,6 +30,12 @@ urgent guidance taking priority. Compare the previous verbosity policy against
 002D using paired real-model observations. No canned responses or hard word cuts.
 002C endurance/attractor investigation remains separate and deferred.
 
+## JARVIS-002E — THE REALITY CHECK
+Read-only capability registry and optional research-only same-model critique.
+Compare generated drafts and proposed revisions against synthetic controls; measure
+latency and review false positives without changing live streaming or memory.
+No automatic adoption without qualification; 002C remains deferred.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.

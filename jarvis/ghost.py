@@ -147,7 +147,7 @@ def token_budget(c,*,style="concise"):
 
 def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None):
     observation=context.snapshot() if observation is None else observation
-    messages=[{"role":"system","content":prompt(c,style=style)+"\n"+context.grounding(observation)}]
+    messages=[{"role":"system","content":prompt(c,style=style)+"\n"+context.grounding(observation,memory=c["memory"] and mode!="isolated")}]
     if c["memory"]:
         messages+=conditioning(path,mode)
     messages.append({"role":"user","content":c["text"]})

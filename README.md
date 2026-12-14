@@ -38,3 +38,7 @@ of isolated, user-only and paired synthetic history. No weight or voice changes.
 Brutal, Conversational and Detailed verbosity targets, no forced word cuts,
 observed word counts and a paired real-model comparison. Technical correctness
 and emergency guidance take priority. No model or voice changes.
+
+## JARVIS-002E — THE REALITY CHECK
+Structured capability grounding, research-only critic and same-draft observations.
+No action tools, automatic revisions, new dependencies, or voice/model changes.
