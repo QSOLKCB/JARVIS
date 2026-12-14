@@ -36,6 +36,12 @@ Compare generated drafts and proposed revisions against synthetic controls; meas
 latency and review false positives without changing live streaming or memory.
 No automatic adoption without qualification; 002C remains deferred.
 
+## v0.3.0 — JARVIS-003: THE QUANTUM DELUSION
+Cinematic WebGL2 visualisation, bounded quality profiles, GPU trails and bloom,
+audio-reactive bands, visual boot envelope and measured instrumentation.
+Require graphics regression/browser evidence and owner desktop performance and
+visual acceptance before release. Retain research-only critic disposition.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.

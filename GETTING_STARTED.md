@@ -154,3 +154,31 @@ against the same measured snapshot; incomplete drafts are not reviewed. Malforme
 or truncated critic output abstains, never substitutes a response. The candidate
 and original are preserved separately, with exact payloads, timing and SHA-256
 checksums. All semantic decisions require human review. No personal history used.
+
+## The Quantum Delusion
+
+The WebGL2 visual core is classical. Standard (36,000 particles) is the default;
+Economy (12,000) and Ultra (72,000) are selected without restarting inference.
+Backing-buffer caps are 360k / 900k / 1.6M pixels and DPR caps 1 / 1.5 / 2;
+texture allocations are bounded by the lesser of 4096 and MAX_TEXTURE_SIZE.
+Two RGBA8 full-size scene textures and two half-size bloom textures retain
+trails and perform separable blur. Ultra uses at most about 16 MB of those
+colour textures, excluding browser/driver overhead and the display buffer.
+The animation pauses while the tab is hidden. Initial OS reduced-motion
+preference freezes rotation and disables trails/boot expansion; audio still
+reacts to actual capture/playback. Context loss is labelled and restoration
+rebuilds the graphics resources; text and audio remain available if graphics fail.
+INITIATE CORE requests the existing generated greeting and starts a 1.6-second
+visual expansion, not hardware activation. Meter values are sampled actual
+RAM/GPU/VRAM and relative FFT bin magnitudes, not quantum measurements or
+calibrated acoustic levels. GPU meters refer to the first reported GPU.
+
+Graphics contracts use Bun; the browser smoke exercises the production dashboard
+and renderer lifecycle with software WebGL2. Local visual/voice/desktop GPU
+performance acceptance remains separate. No WebGPU path in this version.
+
+After pulling, reuse the working environment (no new dependencies):
+
+    uv run --offline --no-sync python -m unittest discover -s tests -v
+    bun test
+    uv run --offline --no-sync python -m jarvis serve
