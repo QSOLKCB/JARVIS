@@ -137,3 +137,20 @@ Each observation prints progress and records exact payloads, completion status,
 raw output and counts. A lower word count is not proof of better or safer advice.
 The earlier probes run against the current policy unless explicitly comparing
 against the baseline. Human review remains required.
+
+## The Reality Check
+
+Every production request receives the read-only capability contract; it distinguishes
+available, conditional, sampled, disabled, unavailable and not-established states.
+The registry does not grant tools or prove model compliance. Normal streaming is
+still one inference pass. The optional same-model critic is research-only: it
+never handles live conversation, speaks, commits a revision or delays urgent advice.
+
+    uv run --offline --no-sync python -m jarvis.reality_probe --output "evidence/reality-$(date +%Y%m%d-%H%M%S)"
+
+Ten synthetic prompts generate drafts, and three synthetic calibration controls
+exercise false-positive/false-negative review. A completed draft is reviewed once
+against the same measured snapshot; incomplete drafts are not reviewed. Malformed
+or truncated critic output abstains, never substitutes a response. The candidate
+and original are preserved separately, with exact payloads, timing and SHA-256
+checksums. All semantic decisions require human review. No personal history used.
