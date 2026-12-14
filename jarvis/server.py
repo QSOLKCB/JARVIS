@@ -116,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
         required={
             "/api/operations/status":set(),
             "/api/operations/ledger":set(),
-            "/api/operations/policy":{"enabled","allowed"},
+            "/api/operations/policy":{"enabled","allowed","revision"},
             "/api/operations/propose":{"capability","revision"},
             "/api/operations/interpret":{"text","revision"},
             "/api/operations/decide":{"token","approve"},
@@ -128,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route.endswith("/ledger"):
             result={"receipts":operations.ledger()}
         elif route.endswith("/policy"):
-            result=operations.configure(obj["enabled"],obj["allowed"])
+            result=operations.configure(obj["enabled"],obj["allowed"],obj["revision"])
         elif route.endswith("/propose"):
             result=operations.propose(obj["capability"],obj["revision"])
         elif route.endswith("/decide"):

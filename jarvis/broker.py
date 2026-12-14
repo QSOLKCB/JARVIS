@@ -191,24 +191,33 @@ class Broker:
             return {"enabled":self.enabled,"allowed":sorted(self.allowed),"revision":self.revision,
                     "catalogue":dict(CAPABILITIES)}
 
-    def configure(self,enabled,allowed):
-        if type(enabled) is not bool or not isinstance(allowed,list) or len(allowed)>len(CAPABILITIES):
+    def configure(self,enabled,allowed,revision):
+        if type(enabled) is not bool or type(revision) is not int or not isinstance(allowed,list) or len(allowed)>len(CAPABILITIES):
             raise ValueError("Invalid policy")
         if any(not isinstance(x,str) or x not in CAPABILITIES for x in allowed) or len(set(allowed))!=len(allowed):
             raise ValueError("Invalid capability list")
         with self.lock:
+            # A stale enable must never undo a later revocation. Disable always wins.
+            if enabled and revision!=self.revision:
+                raise ValueError("Stale operation policy")
             self.enabled=enabled
             self.allowed=frozenset(allowed) if enabled else frozenset()
             self.revision+=1
             # Revocation is immediate for not-yet-started operations.
+            revoked=list(self.pending.values())
             self.pending.clear()
+            for p in revoked:
+                self._record(p["operation_id"],p["capability"],"REVOKED",target=p["target"])
             return self.status()
 
     def propose(self,capability,revision):
         if not isinstance(capability,str) or capability not in CAPABILITIES or type(revision) is not int:
             raise ValueError("Invalid operation proposal")
         with self.lock:
-            self.pending={k:v for k,v in self.pending.items() if v["deadline"]>self.clock()}
+            for token,p in list(self.pending.items()):
+                if p["deadline"]<=self.clock():
+                    self._record(p["operation_id"],p["capability"],"DENIED",reason="Expired",target=p["target"])
+                    del self.pending[token]
             op_id=secrets.token_hex(16)
             if revision!=self.revision or not self.enabled or capability not in self.allowed:
                 return {"receipt":self._record(op_id,capability,"DENIED",reason="Policy disabled, stale or not allowed")}

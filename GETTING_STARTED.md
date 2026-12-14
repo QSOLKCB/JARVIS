@@ -225,3 +225,11 @@ Run the normal tests and then start the server:
 
 No new dependency or model downloads. The initial candidate retains package
 version 0.3.0 pending 004 qualification.
+
+To observe real model intent selection without granting permissions or executing anything:
+
+    uv run --offline --no-sync python -m jarvis.operation_probe --output "evidence/operations-$(date +%Y%m%d-%H%M%S)"
+
+The 1,000-case deterministic negative corpus exercises malformed proposals;
+it does not establish a complete security proof. Model-proposal observations
+are separate from actual desktop acceptance and do not require perfect matching.

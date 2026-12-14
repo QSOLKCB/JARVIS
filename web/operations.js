@@ -1,6 +1,6 @@
 // No model output can trigger an approval event. All rendering is text-only.
 const $=id=>document.getElementById(id);
-let policy=null,pending=null,busy=false;
+let policy=null,pending=null,busy=false,revoking=false;
 async function request(route,body){
   const r=await fetch("/api/operations/"+route,{method:"POST",headers:{"X-Jarvis":"1","Content-Type":"application/json"},body:JSON.stringify(body)});
   const data=await r.json();
@@ -9,18 +9,19 @@ async function request(route,body){
 }
 function clearPending(){pending=null;$("opProposal").textContent="No pending proposal.";}
 function controls(){
-  const usable=!!policy?.enabled&&policy.allowed.length>0&&!busy&&!pending;
+  const usable=!!policy?.enabled&&policy.allowed.length>0&&!busy&&!pending&&!revoking;
   $("opSelect").disabled=!usable;
   $("opPropose").disabled=!usable;
   $("opInterpret").disabled=!usable;
   $("opApprove").disabled=busy||!pending;
   $("opReject").disabled=busy||!pending;
-  $("opApply").disabled=busy;
+  $("opApply").disabled=busy||revoking||!policy;
   // Revoke remains available during model interpretation. The server revision
   // invalidates any late proposal. In-flight execution cannot be undone.
   $("opRevoke").disabled=!policy;
 }
 function showPolicy(p){
+  if(policy&&p.revision<policy.revision)return;
   policy=p;
   $("opEnabled").checked=p.enabled;
   $("opPermissions").replaceChildren();
@@ -55,21 +56,21 @@ async function run(task){
 $("opApply").onclick=()=>run(async()=>{
   const enabled=$("opEnabled").checked;
   const allowed=[...$("opPermissions").querySelectorAll("input:checked")].map(x=>x.value);
-  showPolicy(await request("policy",{enabled,allowed}));
+  const p=await request("policy",{enabled,allowed,revision:policy.revision});
+  if(!revoking)showPolicy(p);
 });
-let revoking=false;
 $("opRevoke").onclick=async()=>{
   if(revoking)return;
   revoking=true;clearPending();controls();
-  try{showPolicy(await request("policy",{enabled:false,allowed:[]}));}
-  catch(e){$("opStatus").textContent="Revocation unconfirmed: "+e.message;}
+  try{showPolicy(await request("policy",{enabled:false,allowed:[],revision:policy.revision}));}
+  catch(e){policy=null;$("opStatus").textContent="Revocation unconfirmed: "+e.message+" — reload to inspect policy.";}
   finally{revoking=false;controls();}
 };
 function prepare(route,body){
   return run(async()=>{
     const revision=policy.revision;
     const data=await request(route,{...body,revision});
-    if(policy.revision!==revision||revoking)return;
+    if(!policy||policy.revision!==revision||revoking)return;
     showResult(data);
   });
 }
