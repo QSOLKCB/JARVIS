@@ -1,52 +1,206 @@
-# Getting started (Linux x86-64)
+# Getting started — JARVIS v0.4.0
 
-Install Ollama, uv, Bun (for JS tests), ffmpeg, espeak-ng, cmake, git, curl
-and a C++ compiler. On Ubuntu:
+Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
+root (except the system package installation). JARVIS uses a browser; it does
+not require a desktop application installer.
 
-    sudo apt install ffmpeg espeak-ng cmake build-essential git curl
+## 1. Run an existing installation
 
-Run Ollama locally on 127.0.0.1:11434 (use your existing service if running).
-For a new installation, start it in a separate terminal with cloud features disabled:
+If Ollama is already running locally, the everyday command is simply:
 
-    OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:11434 ollama serve
+```bash
+cd ~/JARVIS
+uv run --offline --no-sync python -m jarvis serve
+```
 
-From this repository:
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/).
+Click **INITIATE CORE** to hear a generated greeting. Text input works too.
+For voice, click **Record**, grant microphone permission, speak, then click
+**Stop & send**. Use **Interrupt / shut up** to stop playback and request
+cooperative inference cancellation.
 
-    ollama pull qwen3:8b
-    uv sync --python 3.12
-    bash scripts/provision-speech.sh
-    uv run --offline --no-sync python -m jarvis doctor
-    uv run --offline --no-sync python -m jarvis serve
+If Ollama is not running, start it in a separate terminal:
 
-Open http://127.0.0.1:8765 (not a file URL). Click Record, speak, then Stop & send.
-Text input also works. Enable audio by interacting with the page.
-The server uses the stock qwen3:8b with the versioned system prompt, rather
-than requiring the user's separately created jarvis:8b tag.
+```bash
+OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:11434 ollama serve
+```
 
-For the CPU CI profile:
+Check an existing service with:
 
-    ollama pull qwen3:0.6b
-    JARVIS_MODEL=qwen3:0.6b uv run --offline --no-sync python -m jarvis doctor
-    JARVIS_MODEL=qwen3:0.6b uv run --offline --no-sync python -m jarvis smoke
+```bash
+curl -fsS http://127.0.0.1:11434/api/version
+OLLAMA_HOST=127.0.0.1:11434 ollama list
+```
 
-Tests without neural dependencies:
+An existing service must also be configured for local-only use with cloud
+features disabled. The manual server command applies its environment to that
+process only; it does not reconfigure a service that is already running.
 
-    uv run --no-project python -m unittest discover -s tests -v
-    bun test
+Stop JARVIS with Ctrl+C in its terminal. Leave Ollama running if other local
+applications use it. No environment activation is required.
 
-The provision step downloads public model assets and compiles whisper.cpp.
-It verifies SHA-256 for Whisper and Kokoro files against recorded values.
-The runtime uses local paths, HF offline mode, and an explicit loopback
-Ollama endpoint without a proxy. Ollama tags are mutable; doctor records the
-observed digest, not an independent expected digest. Do not use a cloud model.
-The initial dependency solve is not yet frozen in a committed uv.lock.
-The first draft uses a bounded single-turn request, not token streaming or
-server-side cancellation. Stop playback only stops playback.
-CI uses the pinned upstream whisper.cpp samples/jfk.wav human-speech fixture.
-It checks both recognisable clauses of the speech, feeds the observed transcript
-into a controlled summarisation task, synthesizes the actual answer and
-checks its required keyword in the roundtrip transcription. This qualifies
-a controlled CPU pipeline, not general conversation accuracy or physical devices.
+## 2. Install from scratch (once)
+
+Requirements: Linux x86-64, Python 3.12 managed by uv, Ollama, a WebGL2-capable
+browser, enough memory/storage for the model and speech assets, and optional
+microphone/speakers. An NVIDIA GPU is useful for inference but not required
+for the CPU speech adapters. Bun is optional unless running JS tests.
+
+Install uv and Ollama using their official instructions:
+[uv](https://docs.astral.sh/uv/getting-started/installation/),
+[Ollama](https://ollama.com/).
+Install [Bun](https://bun.sh/) if you intend to run the JS tests.
+
+```bash
+sudo apt update
+sudo apt install -y git curl ffmpeg espeak-ng cmake build-essential
+cd ~
+git clone https://github.com/QSOLKCB/JARVIS.git
+cd JARVIS
+```
+
+Start Ollama in a separate terminal if needed (see section 1), then run:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3:8b
+uv sync --python 3.12
+bash scripts/provision-speech.sh
+uv run --offline --no-sync python -m jarvis doctor
+uv run --offline --no-sync python -m jarvis serve
+```
+
+The initial setup downloads dependencies and model assets and builds CPU
+whisper.cpp. The provisioning script checks the pinned whisper.cpp commit and
+the recorded Whisper/Kokoro SHA-256 identities. Doctor records the observed
+Ollama model digest (tags are mutable), speech asset hashes and local telemetry.
+No Heretic, custom model tag or weight modification is needed.
+
+There is currently no tracked uv.lock in the repository. First-time uv sync
+resolves the declared dependency constraints and creates a local lock; it is
+not a fully frozen dependency solve. Preserve your working environment and
+local lock for reproducibility. Do not replace them just to update documentation.
+
+## 3. Update an existing installation
+
+Stop the JARVIS server before updating. Ensure any local changes are preserved
+and the working tree is ready for a fast-forward:
+
+```bash
+cd ~/JARVIS
+git status --short
+git switch main
+git pull --ff-only origin main
+uv run --offline --no-sync python -m jarvis doctor
+uv run --offline --no-sync python -m jarvis serve
+```
+
+The v0.4.0 release-preparation change modifies project version metadata, not
+dependency requirements. The existing environment can be reused. If you need
+to reconcile local lock metadata, run `uv lock` in a network-enabled setup
+and inspect the diff before accepting changes; do not use an upgrade flag.
+If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
+Avoid offline synchronisation against an incomplete uv cache.
+
+## 4. Use the dashboard
+
+| Control | Purpose |
+| --- | --- |
+| INITIATE CORE | Generated greeting and classical visual boot effect |
+| Transmit | Submit typed text |
+| Record / Stop & send | Record one microphone turn and transcribe locally |
+| Interrupt / shut up | Stop audio and request cooperative cancellation |
+| Profanity / Sarcasm | 0–5 personality preferences |
+| Verbosity | 0 Brutal / 1 Conversational / 2 Detailed |
+| Thinking mode | Enable local model reasoning; may take longer |
+| Voice speed | Local playback preference |
+| Remember completed turns | Opt-in bounded local conversation memory |
+| Clear saved memory | Delete saved history rows |
+| Render quality | Economy 12k / Standard 36k / Ultra 72k particles |
+
+For sharp, concise banter, try profanity 5, sarcasm 5, verbosity 1 and thinking
+off. For professional use, reduce profanity and sarcasm. These are soft
+preferences, not guaranteed behaviour. The graphics are fictional effects;
+hardware readings are actual sampled telemetry.
+
+## 5. Try desktop operations
+
+In the **SOVEREIGN CAPABILITY BROKER** panel:
+
+1. Tick **Enable broker**, select **Read Linux system uptime** and click
+   **Apply permissions**.
+2. Select that operation and click **Prepare operation**.
+3. Inspect the exact proposal; click **Approve exact operation** within
+   60 seconds, or **Reject** to discard it.
+4. Check the runtime receipt (OBSERVED for successful uptime) and refresh
+   the audit ledger.
+5. To launch an installed desktop app, enable its exact named capability,
+   prepare and explicitly approve it. A SPAWNED receipt is not proof of
+   window readiness.
+6. Click **Revoke all** when finished.
+
+Alternatively, use **Interpret request** to obtain a model proposal. The
+model cannot approve it or execute it. Normal chat has no execution authority.
+All broker operations, including read-only operations, require fresh approval.
+
+## 6. Diagnose problems
+
+| Symptom | Check |
+| --- | --- |
+| Ollama unavailable | Check the loopback API using curl; start one local service |
+| Required model unavailable | Check ollama list and pull qwen3:8b once |
+| Missing speech assets or digest mismatch | Run doctor, inspect the error, then provision or repair assets |
+| Port 8765 already in use | Stop the earlier JARVIS instance; do not expose it remotely |
+| Browser cannot reach dashboard | Use http://127.0.0.1:8765/, not file:// |
+| No microphone or sound | Grant browser microphone permission, interact with the page and inspect audio devices |
+| Busy after interrupt | Wait for cooperative cancellation to release the worker before retrying |
+| WebGL unavailable/context lost | Try Standard/Economy or check browser hardware acceleration; chat remains separate |
+| GPU telemetry unavailable | Check nvidia-smi; absence is not simulated |
+| Desktop operation denied | Check permissions, expiry and the named executable or directory |
+| Audit full | Stop the server and archive the local ledger before starting again |
+
+Use:
+
+```bash
+uv run --offline --no-sync python -m jarvis doctor
+```
+
+Do not share private logs, conversation databases, recordings or local audit
+contents without inspecting and redacting them first.
+
+## 7. Verification and release acceptance
+
+With an existing provisioned environment:
+
+```bash
+uv run --offline --no-sync python -m unittest discover -s tests -v
+bun test
+```
+
+Dependency-free Python contracts can also run with
+`uv run --no-project python -m unittest discover -s tests -v`.
+For the smaller CPU CI profile:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3:0.6b
+JARVIS_MODEL=qwen3:0.6b uv run --offline --no-sync python -m jarvis doctor
+JARVIS_MODEL=qwen3:0.6b uv run --offline --no-sync python -m jarvis smoke
+```
+
+Smoke generates evidence in a fresh output directory; preserve previous runs
+before repeating it. The CPU pipeline uses the pinned upstream JFK speech
+fixture, an observed transcript, a controlled summarisation task and neural
+speech roundtrip. It qualifies the controlled pipeline, not general model
+accuracy or physical audio devices. Browser graphics checks exercise actual
+software WebGL2; run `bash scripts/browser-smoke.sh` with port 8765 free and
+Chrome/Chromium installed.
+
+Before tagging, record the exact tested commit, doctor/model identity,
+green CI, microphone/voice and visual acceptance, actual desktop approval
+and launch/revoke checks, and outstanding emergency/personality qualification.
+The experimental broker is not a complete OS security boundary. No release
+gate is waived by this documentation change.
+
+## Reference: implemented milestones and research
 
 ## Ghost in the Machine
 
@@ -75,8 +229,8 @@ are deferred. A single inference stream and single TTS worker are admitted.
 
 Set sarcasm and profanity to 5 for sharp adult banter. At profanity 4–5 in
 non-thinking mode the runtime uses temperature 0.8 and top_p 0.9; professional
-and thinking modes retain temperature 0.4. The display retains actual model
-text; recognised marked theatrical cues are omitted only from speech.
+and thinking modes retain temperature 0.4. The display streams normalised model text; recognised theatrical cues and
+boundary emphasis markers are handled by the 002B plain-text filter.
 No weights or voice assets change. These settings are not safety guarantees.
 
 Run the synthetic real-model observation suite (choose a fresh output directory):
@@ -223,8 +377,8 @@ Run the normal tests and then start the server:
     bun test
     uv run --offline --no-sync python -m jarvis serve
 
-No new dependency or model downloads. The initial candidate retains package
-version 0.3.0 pending 004 qualification.
+No new dependency or model downloads are required when moving from the
+working 0.3.0 environment to the 0.4.0 metadata/documentation candidate.
 
 To observe real model intent selection without granting permissions or executing anything:
 
