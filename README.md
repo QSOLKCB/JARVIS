@@ -42,3 +42,10 @@ and emergency guidance take priority. No model or voice changes.
 ## JARVIS-002E — THE REALITY CHECK
 Structured capability grounding, research-only critic and same-draft observations.
 No action tools, automatic revisions, new dependencies, or voice/model changes.
+
+## JARVIS-003 — THE QUANTUM DELUSION (v0.3.0 candidate)
+Native WebGL2 layered particle core with 12k/36k/72k quality profiles, procedural
+plasma/interference, projected orbital rings, ping-pong trails and two-pass bloom.
+Measured audio frequency bands and hardware meters remain distinct from fictional
+instruments. The boot greeting, personality, inference and voice are unchanged.
+See GETTING_STARTED.md for resource caps and qualification instructions.

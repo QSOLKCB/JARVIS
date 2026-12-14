@@ -1,9 +1,11 @@
-import {core} from "./core.js";
+import {core,bandsFromFFT} from "./core.js";
 import {takeSentences,parseFrame,spokenSentence} from "./speech.js";
 const $=id=>document.getElementById(id);
 let render=()=>{},phase="IDLE",active=null,ctx,analyser,audioURL;
-try{render=core($("core"),$("graphics"));}catch(e){$("graphics").textContent="WebGL error: "+e.message;}
+try{render=core($("core"),$("graphics"),{quality:"standard",reducedMotion:globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches===true});}catch(e){$("graphics").textContent="WebGL error: "+e.message;}
 function state(v){phase=v;$("state").textContent=v;render(v);}
+$("quality").onchange=()=>render.setQuality?.($("quality").value);
+globalThis.addEventListener?.("pagehide",event=>{if(!event.persisted)render.dispose?.();});
 function line(who,text){const p=document.createElement("p");p.textContent=who+": "+text;$("log").append(p);$("log").scrollTop=$("log").scrollHeight;return p;}
 function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("boot").disabled=busy;$("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}
@@ -11,9 +13,34 @@ function start(){if(active)return null;$("audio").pause();const turn={id:crypto.
 function finish(turn){if(active!==turn)return;active=null;controls();if(phase!=="ERROR"&&phase!=="INTERRUPTED")state(turn.incomplete?"INCOMPLETE":"IDLE");}
 function fail(turn,e){if(!current(turn))return;if(turn.streaming)void post("/api/cancel",{id:turn.id}).catch(()=>{});$("note").textContent=e.message;state("ERROR");turn.controller.abort();$("audio").pause();turn.queue.length=0;finish(turn);}
 async function post(path,data,signal,json=true){const r=await fetch(path,{method:"POST",headers:{"X-Jarvis":"1","Content-Type":json?"application/json":"application/octet-stream"},body:json?JSON.stringify(data):data,signal});if(!r.ok){let m;try{m=(await r.json()).error;}catch{}throw Error(m||"Local request failed");}return r;}
-function audioGraph(){if(!ctx){ctx=new AudioContext();analyser=ctx.createAnalyser();analyser.fftSize=256;const source=ctx.createMediaElementSource($("audio"));source.connect(analyser);analyser.connect(ctx.destination);}return ctx.resume();}
-const amp=new Uint8Array(256);
-function animate(){if(analyser){(phase==="LISTENING"&&active?.capture?.analyser?active.capture.analyser:analyser).getByteTimeDomainData(amp);const rms=Math.sqrt(amp.reduce((s,x)=>s+((x-128)/128)**2,0)/amp.length);render(phase,Math.min(1,rms*4));}requestAnimationFrame(animate);}animate();
+function audioGraph(){if(!ctx){ctx=new AudioContext();analyser=ctx.createAnalyser();analyser.fftSize=1024;const source=ctx.createMediaElementSource($("audio"));source.connect(analyser);analyser.connect(ctx.destination);}return ctx.resume();}
+const amp=new Uint8Array(1024),spectrum=new Uint8Array(512);
+let nextHud=0;
+function meter(id,value){
+  const m=$(id);
+  const present=Number.isFinite(value);
+  m.hidden=!present;
+  if(present)m.value=Math.max(0,Math.min(1,value));
+}
+function animate(ms=0){
+  let energy=0,bands=[0,0,0];
+  const source=phase==="LISTENING"?active?.capture?.analyser:
+               !$("audio").paused&&!$("audio").ended?analyser:null;
+  if(source&&ctx?.state==="running"){
+    source.getByteTimeDomainData(amp);
+    energy=Math.min(1,Math.sqrt(amp.reduce((s,x)=>s+((x-128)/128)**2,0)/amp.length)*4);
+    if(typeof source.getByteFrequencyData==="function"){
+      source.getByteFrequencyData(spectrum);
+      bands=bandsFromFFT(spectrum,ctx.sampleRate,source.fftSize);
+    }
+  }
+  render(phase,energy,bands);
+  if(ms>=nextHud){
+    nextHud=ms+100;
+    meter("lowBand",bands[0]);meter("midBand",bands[1]);meter("highBand",bands[2]);
+  }
+  requestAnimationFrame(animate);
+}animate();
 function play(turn,url){return new Promise((resolve,reject)=>{const a=$("audio"),signal=turn.controller.signal;function clean(){a.removeEventListener("ended",end);a.removeEventListener("error",error);signal.removeEventListener("abort",abort);}function end(){clean();resolve();}function error(){clean();reject(Error("Audio playback failed"));}function abort(){a.pause();clean();reject(new DOMException("Stopped","AbortError"));}if(signal.aborted){abort();return;}a.addEventListener("ended",end,{once:true});a.addEventListener("error",error,{once:true});signal.addEventListener("abort",abort,{once:true});a.src=url;a.play().catch(e=>{if(!signal.aborted)$("note").textContent="Press play to hear this sentence";});});}
 async function pump(turn){if(turn.speaking||!current(turn))return;turn.speaking=true;try{while(current(turn)&&turn.queue.length){const sentence=turn.queue.shift();state("SYNTHESIZING");const wav=await(await post("/api/voice",{text:sentence,speed:turn.speed},turn.controller.signal)).blob();if(!current(turn))return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(wav);state("SPEAKING");await play(turn,audioURL);}if(current(turn)){if(turn.finished)finish(turn);else state("THINKING");}}catch(e){fail(turn,e);}finally{turn.speaking=false;}}
 function enqueue(turn,text,final=false){const result=takeSentences((turn.rest||"")+text,final);turn.rest=result.rest;turn.queue.push(...result.parts.map(spokenSentence).filter(Boolean));void pump(turn);}
@@ -57,7 +84,7 @@ $("record").onclick=async()=>{
     if(!current(turn)){disposeCapture(capture);return;}
     capture.source=ctx.createMediaStreamSource(capture.stream);
     capture.analyser=ctx.createAnalyser();
-    capture.analyser.fftSize=256;
+    capture.analyser.fftSize=1024;
     capture.source.connect(capture.analyser);
     const recorder=new MediaRecorder(capture.stream);
     capture.recorder=recorder;
@@ -88,4 +115,4 @@ $("record").onclick=async()=>{
 };
 $("clearMemory").onclick=async()=>{if(active||!confirm("Delete saved local conversation history?"))return;try{await post("/api/memory/clear",{});$("log").replaceChildren();$("note").textContent="Saved conversation history cleared.";}catch(e){$("note").textContent=e.message;}};
 for(const id of ["profanity","sarcasm","verbosity","speed"]){$(id).oninput=()=>{$(id+"Value").value=id==="verbosity"?["0 — Brutal","1 — Conversational","2 — Detailed"][Number($(id).value)]:$(id).value;};}
-async function telemetry(){try{const r=await fetch("/api/telemetry");if(!r.ok)throw Error();const v=await r.json();$("telemetry").textContent="RAM "+((v.ram_total_bytes-v.ram_available_bytes)/2**30).toFixed(2)+" / "+(v.ram_total_bytes/2**30).toFixed(2)+" GiB\nLoad (1m) "+v.load_1m.toFixed(2)+"\nLogical CPUs "+v.logical_cpus;const fmt=(x,u)=>x==null?"N/A":x+u;$("gpu").textContent=v.gpu?.available?v.gpu.devices.map(g=>g.name+"\n"+fmt(g.temperature_c," °C")+" | "+fmt(g.util_percent,"%")+" utilisation\nVRAM "+fmt(g.used_mib," MiB")+" / "+fmt(g.total_mib," MiB")).join("\n\n"):"NVIDIA telemetry unavailable";}catch{$("telemetry").textContent="Telemetry unavailable";$("gpu").textContent="GPU telemetry unavailable";}finally{setTimeout(telemetry,5000);}}telemetry();controls();
+async function telemetry(){try{const r=await fetch("/api/telemetry");if(!r.ok)throw Error();const v=await r.json();$("telemetry").textContent="RAM "+((v.ram_total_bytes-v.ram_available_bytes)/2**30).toFixed(2)+" / "+(v.ram_total_bytes/2**30).toFixed(2)+" GiB\nLoad (1m) "+v.load_1m.toFixed(2)+"\nLogical CPUs "+v.logical_cpus;meter("ramMeter",v.ram_total_bytes>0?1-v.ram_available_bytes/v.ram_total_bytes:null);const primary=v.gpu?.devices?.[0];meter("gpuMeter",Number.isFinite(primary?.util_percent)?primary.util_percent/100:null);meter("vramMeter",Number.isFinite(primary?.used_mib)&&primary.total_mib>0?primary.used_mib/primary.total_mib:null);const fmt=(x,u)=>x==null?"N/A":x+u;$("gpu").textContent=v.gpu?.available?v.gpu.devices.map(g=>g.name+"\n"+fmt(g.temperature_c," °C")+" | "+fmt(g.util_percent,"%")+" utilisation\nVRAM "+fmt(g.used_mib," MiB")+" / "+fmt(g.total_mib," MiB")).join("\n\n"):"NVIDIA telemetry unavailable";}catch{$("telemetry").textContent="Telemetry unavailable";$("gpu").textContent="GPU telemetry unavailable";for(const id of ["ramMeter","gpuMeter","vramMeter"])meter(id,null);}finally{setTimeout(telemetry,5000);}}telemetry();controls();
