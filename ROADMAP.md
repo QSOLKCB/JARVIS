@@ -42,6 +42,13 @@ audio-reactive bands, visual boot envelope and measured instrumentation.
 Require graphics regression/browser evidence and owner desktop performance and
 visual acceptance before release. Retain research-only critic disposition.
 
+## JARVIS-004 — THE SOVEREIGN BUTLER
+Deny-by-default desktop broker, explicit per-capability policy, short-lived
+one-use approvals, local audit receipts, optional explicit Ollama tool proposals.
+Qualify adversarial contracts, real model proposal observations and owner desktop
+launches before release. Git inspection, general file operations and spoken
+receipt presentation remain deferred; no arbitrary shell or privileged execution.
+
 ## Deferred
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
 - Optional WebGPU renderer; explicit authorised tools only after threat modelling.

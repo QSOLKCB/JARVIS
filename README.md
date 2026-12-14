@@ -49,3 +49,9 @@ plasma/interference, projected orbital rings, ping-pong trails and two-pass bloo
 Measured audio frequency bands and hardware meters remain distinct from fictional
 instruments. The boot greeting, personality, inference and voice are unchanged.
 See GETTING_STARTED.md for resource caps and qualification instructions.
+
+## JARVIS-004 — THE SOVEREIGN BUTLER (candidate)
+A separately enabled local capability broker with per-operation permission,
+one-use approval, fixed application/directory targets, system inspection and
+runtime receipts. Explicit model intent proposal is optional; normal chat cannot
+execute operations. See GETTING_STARTED.md for the trust boundary and limits.

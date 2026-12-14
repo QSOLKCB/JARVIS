@@ -59,3 +59,12 @@ audio{width:100%;margin:12px 0}
 footer{border-top:1px solid var(--edge);border-bottom:0}
 @media(max-width:1000px){main{grid-template-columns:minmax(210px,1fr) minmax(340px,2fr)}.operator{grid-column:1/-1}#log{height:260px;min-height:160px}}
 @media(max-width:660px){main{grid-template-columns:1fr;padding:10px}.chamber{grid-row:1}header,footer{flex-wrap:wrap}.core-heading,.core-controls{flex-wrap:wrap}.command form{flex-wrap:wrap}canvas{height:340px}.corner-label{font-size:8px}}
+
+.operations{display:block;overflow:hidden}
+.operations .op-permissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 16px}
+.operations label{margin:8px 0}
+.operations .op-actions{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.operations pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;padding:10px;background:#030a10;border:1px solid var(--edge);font:12px/1.5 monospace}
+.operations select{max-width:100%;padding:8px}
+#opRequest{margin:8px 0}
+#opRevoke{border-color:#a65d4b;color:#ffc3b4}

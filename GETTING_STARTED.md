@@ -182,3 +182,54 @@ After pulling, reuse the working environment (no new dependencies):
     uv run --offline --no-sync python -m unittest discover -s tests -v
     bun test
     uv run --offline --no-sync python -m jarvis serve
+
+## The Sovereign Butler
+
+The desktop operations panel is separate from the ordinary chat and voice
+pipeline. The broker is off on each server restart. Enable it, choose individual
+capabilities, apply permissions, and prepare a named operation (or explicitly
+request a model interpretation). Inspect the exact target and approve or reject.
+Every operation, including inspection, needs a new approval within 60 seconds.
+Changing policy revokes pending proposals. Revocation cannot undo already
+started effects. Multiple tabs share the same server policy. Do not expose
+loopback to other hosts or untrusted local users; same-origin checks are not
+authentication against software running as your user.
+
+The catalogue is fixed: system sample, home disk capacity, uptime, bounded
+process names/PIDs, GNOME Calculator, GNOME Terminal, Blender, and Nautilus
+opening home/Documents/Downloads. Only installed fixed /usr/bin executables
+are eligible, no arbitrary arguments, no symlinked directory aliases.
+Installed applications and local same-UID filesystem/environment are trusted;
+this is not an OS sandbox. A launch receipt records Popen/PID or immediate
+exit, not a verified window or application readiness. Up to eight active
+child processes are tracked; closing them remains the operator's responsibility.
+No command execution through the model, file mutation, Git inspection, network
+tools, privileged commands, automatic tools or background scheduling.
+
+Local audit: .runtime/operations.jsonl (0600), bounded at 8 MiB; stop the server
+before archiving it. STARTED is fsynced before side effects, and a separate
+terminal record describes the observed result. A crash or failed terminal
+audit can leave STARTED without an outcome; never infer success. SHA-256
+identifies record contents, not origin authentication or tamper-proof storage.
+Unknown/malformed requests are rejected; only valid catalogue attempts are
+recorded. Policy and pending tokens are in memory, not in conversation memory.
+The ledger shows the last 20 records; no operator text or approval tokens logged.
+No model-generated receipt text or automatic speech. The dashboard shows the
+actual structured receipt.
+
+Run the normal tests and then start the server:
+
+    uv run --offline --no-sync python -m unittest discover -s tests -v
+    bun test
+    uv run --offline --no-sync python -m jarvis serve
+
+No new dependency or model downloads. The initial candidate retains package
+version 0.3.0 pending 004 qualification.
+
+To observe real model intent selection without granting permissions or executing anything:
+
+    uv run --offline --no-sync python -m jarvis.operation_probe --output "evidence/operations-$(date +%Y%m%d-%H%M%S)"
+
+The 1,000-case deterministic negative corpus exercises malformed proposals;
+it does not establish a complete security proof. Model-proposal observations
+are separate from actual desktop acceptance and do not require perfect matching.

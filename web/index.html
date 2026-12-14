@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JARVIS | QSOL-IMC</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><div><small>QSOL-IMC / SOVEREIGN COMMAND INTERFACE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE QUANTUM DELUSION // 003</div></header>
+<body><header><div><small>QSOL-IMC / SOVEREIGN COMMAND INTERFACE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE SOVEREIGN BUTLER // 004</div></header>
 <main><aside class="systems"><div class="panel-kicker">01 / SYSTEMS</div><h2>MEASURED TELEMETRY</h2><p id="telemetry">Waiting for local telemetry</p><div class="metric"><span>RAM allocation</span><meter id="ramMeter" min="0" max="1" hidden aria-label="Measured RAM usage"></meter></div><p id="gpu">Waiting for GPU telemetry</p><div class="metric"><span>GPU utilisation</span><meter id="gpuMeter" min="0" max="1" hidden aria-label="Measured first GPU utilisation"></meter></div><div class="metric"><span>VRAM allocation</span><meter id="vramMeter" min="0" max="1" hidden aria-label="Measured first GPU memory usage"></meter></div><h2>PERSONALITY</h2>
 <label>Profanity <output id="profanityValue">3</output><input id="profanity" type="range" min="0" max="5" value="3"></label>
 <label>Sarcasm <output id="sarcasmValue">3</output><input id="sarcasm" type="range" min="0" max="5" value="3"></label>
@@ -9,7 +9,7 @@
 <label>Voice speed <output id="speedValue">1</output><input id="speed" type="range" min=".75" max="1.5" step=".05" value="1"></label>
 <label><input id="think" type="checkbox"> Quantum superintelligence (thinking mode)</label>
 <label><input id="memory" type="checkbox"> Remember completed turns locally (opt-in)</label><button id="clearMemory">Clear saved memory</button>
-<p class="muted">No quantum hardware. No tools. No cloud inference.</p></aside>
+<p class="muted">No quantum hardware. Chat has no execution access. No cloud inference.</p></aside>
 <section class="chamber"><div class="core-heading"><div><div class="panel-kicker">02 / VISUALISATION</div><h2>QUANTUM CORE</h2></div><label class="quality-label" for="quality">Render quality <select id="quality"><option value="economy">Economy · 12k</option><option value="standard" selected>Standard · 36k</option><option value="ultra">Ultra · 72k</option></select></label></div>
 <div class="viewport"><div class="reticle" aria-hidden="true"></div><canvas id="core" aria-label="Classical quantum-inspired particle animation"></canvas><span class="corner-label top-left">CLASSICAL FIELD / 003</span><span class="corner-label bottom-right">SIMULATED VISUAL EFFECTS</span></div>
 <div class="corelabel">CLASSICAL GPU VISUALISATION / NOT QUANTUM COMPUTING</div>
@@ -18,5 +18,22 @@
 <div class="fiction"><h2>SATIRICAL INSTRUMENTS — FICTION</h2><p>AGI status: marketing department</p><p>Operator competence: under investigation</p><p>Blockchain integration: absolutely not</p></div></section>
 <aside class="operator"><div class="panel-kicker">03 / COMMUNICATIONS</div><h2>OPERATOR CHANNEL</h2><p class="muted">Real local inference. Genuine contempt.</p><div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Interrupt / shut up</button></aside>
 <section class="command"><form id="form"><label for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
-<button id="record">Record</button><span id="note" role="status"></span></section></main>
-<footer><span>ARTIFICIAL INTELLIGENCE. GENUINE CONTEMPT.</span><span>LOCAL EXPERIMENT / NO QUANTUM HARDWARE</span></footer><script type="module" src="/app.js"></script></body></html>
+<button id="record">Record</button><span id="note" role="status"></span></section>
+<section class="command operations" aria-label="Operator-controlled desktop operations">
+<div class="panel-kicker">04 / SOVEREIGN CAPABILITY BROKER</div>
+<h2>DESKTOP OPERATIONS — OPERATOR AUTHORITY</h2>
+<p class="muted">Separate from chat. All operations require explicit, one-time approval. Permissions reset on server restart.</p>
+<p id="opStatus" role="status">Operations disabled until policy is loaded.</p>
+<label><input id="opEnabled" type="checkbox"> Enable broker</label>
+<div id="opPermissions" class="op-permissions"></div>
+<div class="op-actions"><button id="opApply" type="button">Apply permissions</button><button id="opRevoke" type="button">Revoke all</button></div>
+<label for="opSelect">Exact operation</label><select id="opSelect" disabled></select>
+<div class="op-actions"><button id="opPropose" type="button" disabled>Prepare operation</button></div>
+<label for="opRequest">Or describe an operation (local model proposes only)</label>
+<input id="opRequest" maxlength="1600" placeholder="Open Blender"><button id="opInterpret" type="button" disabled>Interpret request</button>
+<pre id="opProposal" aria-live="polite">No pending proposal.</pre>
+<div class="op-actions"><button id="opApprove" type="button" disabled>Approve exact operation</button><button id="opReject" type="button" disabled>Reject</button></div>
+<h2>VERIFIED RUNTIME RECEIPTS</h2><p class="muted">SPAWNED records process creation, not a visible window or successful task. SHA-256 identifies the receipt; it is not a signature.</p>
+<button id="opLedger" type="button">Refresh audit ledger</button><pre id="opReceipt" aria-live="polite"></pre><pre id="opHistory"></pre>
+</section></main>
+<footer><span>ARTIFICIAL INTELLIGENCE. GENUINE CONTEMPT.</span><span>LOCAL EXPERIMENT / NO QUANTUM HARDWARE</span></footer><script type="module" src="/app.js"></script><script type="module" src="/operations.js"></script></body></html>

@@ -14,6 +14,7 @@ STATIC=MappingProxyType({
     "physical_actions":"unavailable",
     "camera_or_screen_vision":"unavailable",
     "shell_or_system_control":"unavailable",
+    "separate_operator_approved_broker":"conditional",
     "renderer_control":"unavailable",
     "model_run_simulations":"unavailable",
     "quantum_computation":"unavailable",
@@ -40,6 +41,8 @@ def describe(observation,*,memory=False):
         +json.dumps(registry(observation,memory=memory),separators=(",",":"))
         +"\nConditional means dependent on browser permission or local components, "
         "not evidence that an operation occurred. Sampled means read-only snapshot. "
+        "Ordinary chat cannot call the separate operator-approved desktop broker; "
+        "only its classical receipt confirms an operation. Never claim a launch in chat. "
         "You cannot perform physical actions, including fetching objects or cooking. "
         "You cannot see the operator or control the renderer. The browser renders a "
         "classical WebGL2 animation; INITIATE CORE requests a greeting. "
