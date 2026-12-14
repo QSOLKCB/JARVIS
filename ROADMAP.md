@@ -1,5 +1,10 @@
 # Roadmap
 
+Current target: **v0.4.0 — THE SOVEREIGN BUTLER** (experimental release candidate).
+Historical milestones below are implementation milestones, not assertions that
+historical tags were published. Future versions are proposed, subject to evidence
+and owner approval.
+
 ## v0.1.0 — JARVIS-001: THE AWAKENING
 Candidate: local real speech-to-speech and text interaction, British personality,
 WebGL2 classical particle core, read-only telemetry, real CPU CI evidence.
@@ -42,14 +47,44 @@ audio-reactive bands, visual boot envelope and measured instrumentation.
 Require graphics regression/browser evidence and owner desktop performance and
 visual acceptance before release. Retain research-only critic disposition.
 
-## JARVIS-004 — THE SOVEREIGN BUTLER
+## v0.4.0 — JARVIS-004: THE SOVEREIGN BUTLER
 Deny-by-default desktop broker, explicit per-capability policy, short-lived
 one-use approvals, local audit receipts, optional explicit Ollama tool proposals.
 Qualify adversarial contracts, real model proposal observations and owner desktop
 launches before release. Git inspection, general file operations and spoken
 receipt presentation remain deferred; no arbitrary shell or privileged execution.
 
+### v0.4.0 release gates
+
+- Reconcile package and Python metadata; document the absence of a tracked
+  dependency lock. Do not claim frozen dependency resolution.
+- Observe exact-head CI, including the real CPU pipeline and graphics contracts.
+- Record owner microphone, voice, renderer and desktop broker approval/launch/
+  revocation acceptance; preserve observed model and asset identities.
+- Record emergency and personality qualification. Additional HTTP/browser
+  broker integration coverage remains outstanding; do not equate the negative
+  corpus with a complete security proof.
+- Only then create the immutable release tag. No gate is waived by a merge.
+
+## Proposed subsequent milestones
+
+| Version | Milestone | Scope and admission gate |
+| --- | --- | --- |
+| v0.5.0 | JARVIS-005 — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
+| v0.6.0 | JARVIS-006 — THE UNSOLICITED OPINION | Opt-in local monitoring and notifications; bounded polling and clear cancellation |
+| v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
+| v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |
+| v0.9.0 | JARVIS-009 — THE CONVERSATIONAL ATTRACTOR | Revisit deferred 002C; long-duration, task/context and capability-conditioning comparisons |
+| v1.0.0 | JARVIS-010 — THE ARTIFICIAL ARSEHOLE | Standalone distribution and full release qualification |
+
+Each milestone preserves local-first inference, owner authority, the existing
+approved voice and explicit evidence boundaries. Future functionality is not
+currently available.
+
 ## Deferred
+
 - Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
-- Optional WebGPU renderer; explicit authorised tools only after threat modelling.
+- Optional WebGPU renderer.
+- Additional broker HTTP/browser integration tests, Git inspection and spoken
+  receipts; new capabilities require independent threat modelling.
 - Immutable dependency lock and independently enforced network-isolation test.

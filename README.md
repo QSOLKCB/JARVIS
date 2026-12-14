@@ -1,57 +1,134 @@
-# J.A.R.V.I.S. — Just A Rather Vexed Insult System
+# J.A.R.V.I.S.
 
-**Artificial Intelligence. Genuine Contempt.**
+**Just A Rather Vexed Insult System**
 
-A QSOL-IMC parody of cinematic AI dashboards with real local intelligence.
-No canned conversational responses, cloud inference, model surgery, or fictional
-system metrics. The quantum core is explicitly a classical GPU simulation.
+*Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-## JARVIS-001 — THE AWAKENING (v0.1.0 candidate)
+**v0.4.0 — THE SOVEREIGN BUTLER** · Experimental local desktop assistant · Linux x86-64
 
-Ollama Qwen3, whisper.cpp, Kokoro British neural speech, browser microphone
-capture, a WebGL2 particle core and measured Linux telemetry. CPU-only CI uses
-the same pipeline with a smaller model. No arbitrary shell execution.
+[![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
-See [GETTING_STARTED.md](GETTING_STARTED.md), [ROADMAP.md](ROADMAP.md) and
-[AGENTS.md](AGENTS.md). This is an experimental local application, not a
-medical or emergency service. Comedy mode does not guarantee good judgement.
+JARVIS is a QSOL-IMC parody of cinematic AI dashboards, powered by real local
+language inference, British neural speech and a deliberately excessive classical
+GPU visualisation. Stock Qwen3 weights, no canned conversational responses, no
+cloud inference, and no arbitrary shell access.
 
-The browser is served from loopback; do not expose it to a network.
-The owner must qualify the desktop voice, graphics and personality before tagging.
+## Run JARVIS
 
-## JARVIS-002 — THE GHOST IN THE MACHINE (v0.2.0 candidate)
-Streaming final text, sentence-by-sentence Kokoro playback, stop control,
-opt-in SQLite history, measured NVIDIA telemetry, original model-generated
-boot greeting, expanded WebGL2 core and explicitly fictional instruments.
-The approved British voice remains unchanged. See GETTING_STARTED.md for limits.
+Already installed? If your local Ollama service is running, open a terminal:
 
-## JARVIS-002A — THE ETIQUETTE MALFUNCTION
-Sharper personality settings and cleaner speech, with recorded real-model
-observations. No model modification; no new dependencies.
+```bash
+cd ~/JARVIS
+uv run --offline --no-sync python -m jarvis serve
+```
 
-## JARVIS-002B — THE PERSONALITY INVARIANT
-Read-only runtime grounding, bounded memory conditioning, plain conversational
-streaming and explicit incomplete-response handling. Real-model comparison
-of isolated, user-only and paired synthetic history. No weight or voice changes.
+Open **[http://127.0.0.1:8765/](http://127.0.0.1:8765/)** in your browser.
+Click **INITIATE CORE**, then type a message or use **Record** and **Stop & send**.
+Press Ctrl+C in the server terminal to stop JARVIS.
 
-## JARVIS-002D — THE ART OF SHUTTING UP
-Brutal, Conversational and Detailed verbosity targets, no forced word cuts,
-observed word counts and a paired real-model comparison. Technical correctness
-and emergency guidance take priority. No model or voice changes.
+If Ollama is not already running, start it in a separate terminal first:
 
-## JARVIS-002E — THE REALITY CHECK
-Structured capability grounding, research-only critic and same-draft observations.
-No action tools, automatic revisions, new dependencies, or voice/model changes.
+```bash
+OLLAMA_NO_CLOUD=1 OLLAMA_HOST=127.0.0.1:11434 ollama serve
+```
 
-## JARVIS-003 — THE QUANTUM DELUSION (v0.3.0 candidate)
-Native WebGL2 layered particle core with 12k/36k/72k quality profiles, procedural
-plasma/interference, projected orbital rings, ping-pong trails and two-pass bloom.
-Measured audio frequency bands and hardware meters remain distinct from fictional
-instruments. The boot greeting, personality, inference and voice are unchanged.
-See GETTING_STARTED.md for resource caps and qualification instructions.
+Do not start a second Ollama server on the same port. The local service must
+already have the required model. See [Getting started](GETTING_STARTED.md)
+for first-time setup, model provisioning, updates, troubleshooting and tests.
 
-## JARVIS-004 — THE SOVEREIGN BUTLER (candidate)
-A separately enabled local capability broker with per-operation permission,
-one-use approval, fixed application/directory targets, system inspection and
-runtime receipts. Explicit model intent proposal is optional; normal chat cannot
-execute operations. See GETTING_STARTED.md for the trust boundary and limits.
+## First installation
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Ollama](https://ollama.com/) using their official Linux instructions.
+Start local Ollama as above. On Ubuntu, run:
+
+```bash
+sudo apt update
+sudo apt install -y git curl ffmpeg espeak-ng cmake build-essential
+cd ~
+git clone https://github.com/QSOLKCB/JARVIS.git
+cd JARVIS
+OLLAMA_HOST=127.0.0.1:11434 ollama pull qwen3:8b
+uv sync --python 3.12
+bash scripts/provision-speech.sh
+uv run --offline --no-sync python -m jarvis doctor
+uv run --offline --no-sync python -m jarvis serve
+```
+
+First-time setup requires internet access and sufficient disk space. Subsequent
+runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm,
+Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
+committed uv.lock; see the installation guide for this limitation.
+
+## What JARVIS can do
+
+| Feature | Implementation |
+| --- | --- |
+| Local intelligence | Stock Qwen3 8B through loopback Ollama; 0.6B CPU test profile |
+| Listening | CPU whisper.cpp, tiny.en model, explicitly recorded microphone audio |
+| Speaking | CPU Kokoro neural speech, British George voice (bm_george) |
+| Conversation | Streamed answers, sentence playback, interruption and optional bounded memory |
+| Personality | Adjustable profanity, sarcasm, verbosity, thinking and voice speed |
+| Graphics | WebGL2, 12k/36k/72k particles, plasma, orbital rings, trails and bloom |
+| Measurements | Actual Linux RAM/CPU-load and NVIDIA GPU/VRAM snapshots; measured audio bands |
+| Desktop broker | Separately authorised system inspection and fixed application/directory launches |
+| Research | Synthetic observations, exact model identities and SHA-256 evidence |
+
+## The Sovereign Butler
+
+The desktop operations panel is separate from normal conversation. It starts
+disabled. Enable the broker, select capabilities, apply permissions, prepare
+a named operation (or ask the local model to interpret one), inspect its target
+and approve it explicitly within 60 seconds.
+
+Available operations include reading a system snapshot, home disk capacity,
+uptime and bounded process names/PIDs; launching GNOME Calculator, GNOME
+Terminal or Blender; and opening Home, Documents or Downloads in Nautilus.
+The relevant fixed /usr/bin executable must be installed.
+
+The model proposes; the classical broker authorises and executes. The dashboard
+displays actual runtime receipts. A SPAWNED receipt confirms process creation,
+not a visible window or completed task. No automatic operations, arbitrary
+paths/arguments, file mutation, privileged commands or unrestricted shell access.
+Permissions and pending approvals reset on server restart. Revocation cannot
+undo an already-started effect. The broker is not an OS sandbox; it trusts the
+local user and installed applications.
+
+## Project history
+
+| Milestone | Contribution |
+| --- | --- |
+| 001 — THE AWAKENING | Real local speech-to-speech, text and graphical core |
+| 002 — THE GHOST IN THE MACHINE | Streaming, cooperative interruption, memory and telemetry |
+| 002A — THE ETIQUETTE MALFUNCTION | Personality settings and cleaner speech |
+| 002B — THE PERSONALITY INVARIANT | Runtime grounding, bounded history and incomplete dispositions |
+| 002D — THE ART OF SHUTTING UP | Soft conversational length targets |
+| 002E — THE REALITY CHECK | Capability registry and research-only critic |
+| 003 — THE QUANTUM DELUSION | Cinematic classical GPU visualisation |
+| 004 — THE SOVEREIGN BUTLER | Permission-controlled desktop operations |
+
+The 002C endurance/attractor investigation is deferred. The same-model critic
+remains research-only; no automatic correction or additional critic latency
+is introduced into ordinary chat.
+
+## Verify and explore
+
+```bash
+uv run --offline --no-sync python -m jarvis doctor
+uv run --offline --no-sync python -m unittest discover -s tests -v
+bun test
+```
+
+[Getting started](GETTING_STARTED.md) covers operation, research probes and
+desktop acceptance. [Roadmap](ROADMAP.md) records planned milestones and release
+gates. [Engineering invariants](AGENTS.md) records the development constraints.
+
+This is experimental software, not a medical or emergency service. Model
+outputs can be wrong; conversational claims are not evidence of execution.
+Use loopback only, never expose the server to a network. The core is a
+classical GPU visualisation, not quantum computing. CI does not establish
+desktop acceptance, general safety or a complete security proof.
+
+See [LICENSE](LICENSE) for licensing.
+
+**Your computer. Your intelligence. Your permissions. His attitude.**
