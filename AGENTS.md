@@ -2,7 +2,9 @@
 
 - Preserve stock model weights; no Heretic or refusal modification.
 - No canned replies or fabricated telemetry. Explicitly label the classical core.
-- No external inference API, remote runtime assets, shell execution or automatic tools.
+- No external inference API, remote runtime assets, arbitrary shell execution or automatic tools.
+- 004: only explicit broker proposals and one-use operator approval can invoke a fixed capability.
+  The ordinary chat pipeline has no execution authority. Never treat model text as an execution receipt.
 - Local-only binding, strict Host and Origin checks, bounded inputs and subprocess timeouts.
 - Use uv, native browser APIs and Bun; no npm packages or containers.
 - Mock tests do not qualify real inference. Preserve observed model identities and WAVs.

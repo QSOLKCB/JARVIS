@@ -1,7 +1,7 @@
 """Loopback-only HTTP interface; explicit routes, no arbitrary file access."""
 import json
 import threading
-from . import ghost, gpu
+from . import ghost, gpu, broker, intent
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import runtime as rt
 
@@ -11,10 +11,14 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
           "/core.js": ("core.js", "text/javascript; charset=utf-8"),
-          "/speech.js": ("speech.js", "text/javascript; charset=utf-8")}
+          "/speech.js": ("speech.js", "text/javascript; charset=utf-8"),
+          "/operations.js": ("operations.js", "text/javascript; charset=utf-8")}
 voice = rt.Voice()
 voice_lock = threading.Lock()
 transcribe_lock = threading.Lock()
+operations = broker.Broker(broker.Audit(rt.ASSETS / "operations.jsonl"))
+OP_ROUTES = ("/api/operations/status", "/api/operations/policy", "/api/operations/propose",
+             "/api/operations/interpret", "/api/operations/decide", "/api/operations/ledger")
 
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
@@ -53,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         if (not self.allowed() or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("X-Jarvis") != "1"):
             return self.js(403, {"error": "Same-origin request required"})
-        if self.path not in ("/api/transcribe", "/api/chat", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear"):
+        if self.path not in ("/api/transcribe", "/api/chat", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear") + OP_ROUTES:
             return self.js(404, {"error": "Unknown route"})
         try:
             limit = rt.MAX_AUDIO if self.path == "/api/transcribe" else 8192
@@ -75,6 +79,8 @@ class Handler(BaseHTTPRequestHandler):
             obj = json.loads(data)
             if not isinstance(obj, dict):
                 raise ValueError("Expected object")
+            if self.path in OP_ROUTES:
+                return self.operation_reply(obj)
             if self.path == "/api/cancel":
                 return self.js(200, {"requested":ghost.cancel(obj.get("id"))})
             if self.path == "/api/memory/clear":
@@ -104,6 +110,43 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self.log_error("Inference error: %s", type(exc).__name__)
             return self.js(503, {"error": "Local inference failed; inspect terminal and run doctor"})
+
+    def operation_reply(self, obj):
+        route=self.path
+        required={
+            "/api/operations/status":set(),
+            "/api/operations/ledger":set(),
+            "/api/operations/policy":{"enabled","allowed"},
+            "/api/operations/propose":{"capability","revision"},
+            "/api/operations/interpret":{"text","revision"},
+            "/api/operations/decide":{"token","approve"},
+        }
+        if set(obj)!=required[route]:
+            raise ValueError("Invalid operation request fields")
+        if route.endswith("/status"):
+            result=operations.status()
+        elif route.endswith("/ledger"):
+            result={"receipts":operations.ledger()}
+        elif route.endswith("/policy"):
+            result=operations.configure(obj["enabled"],obj["allowed"])
+        elif route.endswith("/propose"):
+            result=operations.propose(obj["capability"],obj["revision"])
+        elif route.endswith("/decide"):
+            result={"receipt":operations.decide(obj["token"],obj["approve"])}
+        else:
+            state=operations.status()
+            if type(obj["revision"]) is not int or obj["revision"]!=state["revision"] or not state["enabled"]:
+                raise ValueError("Operation policy not enabled or stale")
+            import uuid
+            key=str(uuid.uuid4())
+            if ghost.acquire(key) is None:
+                return self.js(409,{"error":"Inference busy"})
+            try:
+                selected=intent.propose(obj["text"],state["allowed"])
+            finally:
+                ghost.release(key)
+            result=operations.propose(selected,state["revision"]) if selected else {"no_proposal":True}
+        return self.js(200,result)
 
     def stream_reply(self, c):
         event=ghost.acquire(c["id"])
