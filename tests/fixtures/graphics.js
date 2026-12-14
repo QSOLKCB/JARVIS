@@ -54,3 +54,11 @@ try{
 }catch(e){
   result.textContent=JSON.stringify({status:"FAIL",error:String(e),observations});
 }finally{r?.dispose();}
+// Signal completion after all asynchronous checks have settled. The smoke
+// runner waits for this terminal envelope, never for an arbitrary DOM dump.
+const response=await fetch("/graphics-complete",{
+  method:"POST",headers:{"Content-Type":"application/json","X-Jarvis":"1"},
+  body:JSON.stringify({receipt:JSON.parse(result.textContent),html:document.documentElement.outerHTML})
+});
+if(!response.ok)throw Error("Graphics completion rejected: HTTP "+response.status);
+
