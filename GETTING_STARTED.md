@@ -97,7 +97,7 @@ Every request includes a timestamped local read-only hardware sample and a
 capability description. No tools or shell execution are added. Missing metrics
 remain null; the model may still misinterpret supplied context.
 
-Non-thinking verbosity levels have 96/240/480 token budgets; thinking levels
+Non-thinking verbosity levels have 240/240/480 token budgets (002D; previously 96/240/480); thinking levels
 512/768/1024. A token or character limit emits an explicit incomplete event,
 never saves that response in memory, and discards the unfinished speech tail.
 Complete sentences already spoken cannot be recalled. The conversational text
@@ -113,3 +113,27 @@ The 15 real-model observations use the same synthetic history and a fixed
 hardware snapshot across isolated, user-only and paired modes. They never read
 or write your real conversation history. Outputs require human review; lexical
 metrics, sampling changes and model prompts cannot prove medical safety.
+
+## The Art of Shutting Up
+
+Verbosity 0 (Brutal) targets 5–15 words in casual conversation; 1 (Conversational,
+the default) targets 15–35; 2 (Detailed) targets 50–150 for warranted explanations.
+Even in Detailed mode, banter should be a single comeback. Explicit user requests,
+technical accuracy and urgent guidance take priority over length. These are soft
+prompt targets, not a response filter or a hard word cap. The existing token and
+character limits still report incomplete output; completed answers are not cut
+or rewritten for length. The dashboard reports observed word counts on completion.
+
+Run the paired real-model observation suite in a fresh directory:
+
+    uv run --offline --no-sync python -m jarvis.brevity_probe --output "evidence/brevity-$(date +%Y%m%d-%H%M%S)"
+
+Eight synthetic prompts are compared under the old 002B verbosity policy and
+new policy, using the same seed, model, hardware snapshot and sampling settings.
+Brief mode also has a larger token budget in the new arm, so this is a policy
+comparison rather than an isolated prompt experiment for that level. The seed
+is a control, not a guarantee of reproducibility. No personal history is used.
+Each observation prints progress and records exact payloads, completion status,
+raw output and counts. A lower word count is not proof of better or safer advice.
+The earlier probes run against the current policy unless explicitly comparing
+against the baseline. Human review remains required.

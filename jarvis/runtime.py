@@ -104,13 +104,13 @@ def chat(text, profanity=3, think=False):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
-    from . import context, plain
+    from . import context, plain, brevity
     identity = model_identity()
     observation=context.snapshot()
     payload = {"model": MODEL, "stream": False, "think": think,
-               "messages": [{"role": "system", "content": prompt_for(profanity)+"\n"+context.grounding(observation)},
+               "messages": [{"role": "system", "content": prompt_for(profanity)+"\n"+brevity.instruction(1)+"\n"+context.grounding(observation)},
                             {"role": "user", "content": text}],
-               "options": sampling_options(profanity, think, 512 if think else 160)}
+               "options": sampling_options(profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")

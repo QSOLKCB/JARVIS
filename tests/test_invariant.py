@@ -67,7 +67,7 @@ class InvariantTests(unittest.TestCase):
             self.assertNotIn("x"*100,str(ghost.conditioning(p)))
 
     def test_verbosity_budgets(self):
-        self.assertEqual([ghost.token_budget(config(verbosity=v)) for v in range(3)],[96,240,480])
+        self.assertEqual([ghost.token_budget(config(verbosity=v)) for v in range(3)],[240,240,480])
         self.assertEqual([ghost.token_budget(config(verbosity=v,think=True)) for v in range(3)],[512,768,1024])
 
     def test_token_limit_explicit_and_not_saved(self):

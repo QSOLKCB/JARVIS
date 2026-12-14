@@ -33,3 +33,8 @@ observations. No model modification; no new dependencies.
 Read-only runtime grounding, bounded memory conditioning, plain conversational
 streaming and explicit incomplete-response handling. Real-model comparison
 of isolated, user-only and paired synthetic history. No weight or voice changes.
+
+## JARVIS-002D — THE ART OF SHUTTING UP
+Brutal, Conversational and Detailed verbosity targets, no forced word cuts,
+observed word counts and a paired real-model comparison. Technical correctness
+and emergency guidance take priority. No model or voice changes.
