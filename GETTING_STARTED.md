@@ -1,4 +1,4 @@
-# Getting started — JARVIS v0.5.0 candidate
+# Getting started — JARVIS v0.5.1 candidate
 
 Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
 root (except the system package installation). JARVIS uses a browser; it does
@@ -94,7 +94,7 @@ uv run --offline --no-sync python -m jarvis doctor
 uv run --offline --no-sync python -m jarvis serve
 ```
 
-The v0.5.0 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
+The v0.5.1 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
 to reconcile local lock metadata, run `uv lock` in a network-enabled setup
 and inspect the diff before accepting changes; do not use an upgrade flag.
 If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
@@ -152,7 +152,9 @@ cannot guarantee correct output.
 | Verbosity | 0 Brutal / 1 Conversational / 2 Detailed |
 | Thinking mode | Enable local model reasoning; may take longer |
 | Voice speed | Local playback preference |
-| Remember completed turns | Opt-in bounded local conversation memory |
+| Contextual callbacks | Use short excerpts from both sides of the last three completed turns |
+| New chat | Clear the channel and tab excerpts and switch disk memory off |
+| Save completed turns on disk | Save and resume local history for this model and personality |
 | Clear all saved memory | Delete rows for all models and personalities |
 | Render quality | Economy 12k / Standard 36k / Ultra 72k particles |
 
@@ -266,16 +268,48 @@ stops browser playback and requests cooperative model cancellation. An existing
 Ollama read or Kokoro synthesis may finish before its worker releases; retry
 only after the busy message clears. This is not hard process preemption.
 
-Memory is off by default on each page load. Enable it to save completed model
-turns in .runtime/conversation.sqlite3 (mode 0600). The first memory access
-migrates legacy rows into the stock 8B British scope. Switching model or persona
-clears the display and resets memory consent. Re-enable memory to resume that
-combination's history. At most 64 turns are retained across all combinations,
-and up to three recent operator messages from the same combination within 2200 characters are supplied to
-inference (002B; earlier versions supplied paired replies).
-Boot greetings and incomplete model turns are not saved. A turn committed before
-an interruption remains saved. Clear all saved memory deletes database rows; it does
-not guarantee forensic erasure or clear any other tabs. No audio is persisted.
+## The Comedy Invariant
+
+**Contextual callbacks** starts on in the dashboard. With disk saving off,
+this tab sends up to three completed exchanges back to local Ollama. Each
+side gets up to 320 characters. The prompt identifies who said what and
+treats the excerpts as quotes. Turn callbacks off for independent turns.
+Boot greetings and model comparisons always start fresh. Incomplete
+generations never enter the callback list.
+
+**Save completed turns on disk** starts off. Enabling it resumes history
+from the selected model and personality in `.runtime/conversation.sqlite3`
+(mode 0600). With callbacks enabled, the same excerpt limits apply to saved
+exchanges. With callbacks disabled, disk memory supplies only the last three
+operator messages within 2,200 characters. At most 64 completed turns are
+stored across all combinations. Legacy rows migrate to stock 8B British.
+
+Changing either checkbox discards temporary excerpts. **New chat**, switching
+models or personalities, and reloading also reset disk consent. Saved rows
+survive those actions. **Clear all saved memory** deletes rows across all
+combinations. Other tabs retain their own excerpts. Interrupting playback
+after inference finishes cannot undo an already completed turn.
+
+One punchline is the target at every verbosity. The streaming filter drops
+recognised joke explanations such as “Why this joke works” followed by a
+colon after a line or sentence. It skips fenced code and inline code. Novel
+wording can slip through, and a literal heading can trigger the filter.
+Set sarcasm to zero for unfiltered discussion of joke writing.
+
+Run the local comparison from the project root with Ollama already running.
+Choose a fresh output directory for each model.
+
+    out="evidence/comedy-$(date +%Y%m%d-%H%M%S)"
+    uv run --offline --no-sync python -m jarvis.comedy_probe --output "$out"
+    (cd "$out" && sha256sum -c SHA256SUMS)
+
+For the optional model, run the probe with `JARVIS_UNHINGED=1` and
+`--profile unhinged`. Select `--persona scottish` or `--persona british`
+to check the other voices. The probe uses synthetic excerpts, seed 42 and
+a shared telemetry sample. It never opens chat history. Read the paired
+answers in `observations.json` alongside the raw outputs. Look for one apt
+callback, a clean topic change, useful technical detail and a serious urgent
+reply. Word counts and repeated openings are clues. A person judges delivery.
 
 NVIDIA measurements come from nvidia-smi; unavailable values are labelled.
 Satirical instruments are fictional and never fed to the model as measurements.
@@ -301,10 +335,8 @@ counts are diagnostic only; read the actual outputs before judging quality.
 
 ## Personality Invariant
 
-Memory retains completed exchanges, but only earlier operator messages are
-conditioned into live inference by default. Assistant replies remain stored;
-references to an earlier assistant answer may require you to repeat it. This
-is an experimental choice to reduce style feedback, not a proven improvement.
+The original 002B user-only history remains available with disk saving
+on and callbacks off. API clients must explicitly request callbacks.
 Every request includes a timestamped local read-only hardware sample and a
 capability description. No tools or shell execution are added. Missing metrics
 remain null; the model may still misinterpret supplied context.
@@ -330,7 +362,7 @@ metrics, sampling changes and model prompts cannot prove medical safety.
 
 Verbosity 0 (Brutal) targets 5–15 words in casual conversation; 1 (Conversational,
 the default) targets 15–35; 2 (Detailed) targets 50–150 for warranted explanations.
-Even in Detailed mode, banter should be a single comeback. Explicit user requests,
+At all three levels, banter targets a single 5–15 word comeback. Explicit user requests,
 technical accuracy and urgent guidance take priority over length. These are soft
 prompt targets, not a response filter or a hard word cap. The existing token and
 character limits still report incomplete output; completed answers are not cut

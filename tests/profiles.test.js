@@ -12,6 +12,7 @@ async function dashboard(available=true){
     return nodes.get(id);
   };
   const vm={document:{getElementById:node,createElement:()=>({})},core:()=>()=>{},
+    TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
     crypto:{randomUUID:()=>"turn"},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
     fetch:async (path,options)=>{
       const result=json=>({ok:true,json:async()=>json});
@@ -21,6 +22,12 @@ async function dashboard(available=true){
       if(path==="/api/compare")return result({seed:42,results:[
         {profile:"stock",model:"stock",model_digest:"123",type:"done",words:2,answer:"<test>"},
         {profile:"unhinged",model:"alt",model_digest:"456",type:"incomplete",reason:"token_budget",answer:"partial"}]});
+      if(path==="/api/stream"){
+        const terminal=calls.at(-1)[1].text==="partial"?
+          {type:"incomplete",reason:"token_budget"}:{type:"done",model:"stock",model_digest:"digest"};
+        const frames=[{type:"delta",text:"reply "+calls.length},terminal];
+        return {ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body};
+      }
       throw Error("Unexpected request");
     }};
   runInNewContext(source,vm);
@@ -73,6 +80,7 @@ test("paired view submits one unsaved request, displays plain text and never que
   expect(calls.length).toBe(1);
   expect(calls[0][0]).toBe("/api/compare");
   expect(calls[0][1]).toMatchObject({memory:false,persona:"australian",text:"Question"});
+  expect(calls[0][1].callbacks).toBeUndefined();
   expect(node("stockAnswer").textContent).toBe("<test>");
   expect(node("unhingedStats").textContent).toContain("token_budget");
   expect(node("state").textContent).toBe("INCOMPLETE");
@@ -80,4 +88,53 @@ test("paired view submits one unsaved request, displays plain text and never que
   node("profile").onchange();
   expect(node("comparison").hidden).toBe(true);
   expect(node("unhingedAnswer").textContent).toBe("");
+});
+
+test("tab callbacks keep three completed pairs and exclude partial responses and boot",async()=>{
+  const {node,vm,calls}=await dashboard();
+  const ask=(text,boot=false)=>vm.send(vm.start(),text,boot);
+  await ask("one");
+  await ask("partial");
+  await ask("hello",true);
+  await ask("two");
+  await ask("three");
+  await ask("😀".repeat(350));
+  await ask("five");
+  expect(calls[0][1]).toMatchObject({callbacks:true,memory:false,recent:[]});
+  expect(calls[2][1].recent).toBeUndefined();
+  expect(calls[3][1].recent).toEqual([{user:"one",assistant:"reply 1"}]);
+  expect(calls[6][1].recent).toEqual([{user:"two",assistant:"reply 4"},
+    {user:"three",assistant:"reply 5"},{user:"😀".repeat(319)+"…",assistant:"reply 6"}]);
+  expect(node("callbackNote").textContent).toContain("3 / 3");
+  node("fresh").onclick();
+  await ask("first");
+  expect(calls.at(-1)[1].recent).toEqual([]);
+});
+
+test("callbacks never cross profiles or memory settings",async()=>{
+  const {node,vm,calls}=await dashboard();
+  const ask=()=>vm.send(vm.start(),"question");
+  await ask();
+  for(const [id,value] of [["persona","scottish"],["profile","unhinged"]]){
+    node(id).value=value;
+    node(id).onchange();
+    await ask();
+    expect(calls.at(-1)[1].recent).toEqual([]);
+  }
+  node("callbacks").checked=false;
+  node("callbacks").onchange();
+  await ask();
+  expect(calls.at(-1)[1].recent).toBeUndefined();
+  node("callbacks").checked=true;
+  node("callbacks").onchange();
+  await ask();
+  expect(calls.at(-1)[1].recent).toEqual([]);
+  node("memory").checked=true;
+  node("memory").onchange();
+  await ask();
+  expect(calls.at(-1)[1]).toMatchObject({memory:true,callbacks:true});
+  expect(calls.at(-1)[1].recent).toBeUndefined();
+  node("fresh").onclick();
+  await ask();
+  expect(calls.at(-1)[1]).toMatchObject({memory:false,recent:[]});
 });

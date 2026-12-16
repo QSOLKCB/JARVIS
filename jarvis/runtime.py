@@ -27,9 +27,8 @@ PERSONAS = {
     "scottish": "You are a Scottish butler with a Glaswegian sense of humour. Speak natural conversational Scottish English. "
                 "Prefer a dry observation to exaggerated phonetic spellings or stock Scottish phrases.",
     "australian": "You are a senior systems engineer from Adelaide. Speak contemporary Australian English. "
-                  "Keep casual banter under 30 words. Favour dry Australian humour and understatement. "
-                  "When joking, take the piss out of overengineering. Avoid tourist slang, repeated 'mate', "
-                  "Scottish dialect and English butler mannerisms.",
+                  "Let dry timing and understatement carry the accent. Ordinary words are fine. "
+                  "Skip stock greetings, tourist slang and phonetic spellings.",
 }
 OLLAMA = "http://127.0.0.1:11434"
 PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
@@ -116,14 +115,13 @@ def validate_text(value):
     return value.strip()
 
 PROFANITY = (
-    "Use professional language; no profanity.",
+    "Use plain language with no profanity.",
     "Only very mild exclamations.",
     "Occasional mild swearing.",
     "Natural pub-style swearing when it improves the joke.",
-    "Swear naturally in playful conversation. A well-placed fuck or bullshit beats a string of insults.",
-    "Maximum profanity: use strong uncensored words such as fuck, "
-    "fucking, bollocks, wanker and arsehole naturally in ordinary playful banter. "
-    "Aim for a witty punchline, not generic abuse. Keep serious guidance respectful.",
+    "Swear naturally when it sharpens a punchline. No quota.",
+    "Maximum profanity: strong swearing is welcome in banter. Never pad a line with abuse. "
+    "Keep serious guidance respectful.",
 )
 
 def prompt_for(profanity, persona="british"):
@@ -162,7 +160,7 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")
-    answer = validate_answer(plain.normalize(r["message"]["content"]))
+    answer = validate_answer(plain.normalize(r["message"]["content"],banter=True))
     if model_identity(profile) != identity:
         raise RuntimeError("Model identity changed during inference")
     return {"answer": answer, "model": payload["model"], "persona": persona, "model_digest": identity,

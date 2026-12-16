@@ -63,6 +63,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.js(404, {"error": "Unknown route"})
         try:
             limit = rt.MAX_AUDIO if self.path == "/api/transcribe" else 8192
+            if self.path == "/api/stream":
+                # Current prompt plus three bounded pairs, including JSON escaping.
+                limit = 24 * 1024
             if self.headers.get("Transfer-Encoding") or len(self.headers.get_all("Content-Length", [])) != 1:
                 raise ValueError("Invalid request framing")
             size = int(self.headers["Content-Length"])

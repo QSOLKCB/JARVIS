@@ -1,5 +1,6 @@
-"""Conservative conversational presentation, never a semantic rewrite."""
+"""Streaming presentation with opt-in suppression of labelled joke explanations."""
 import re
+from . import comedy
 
 CUE = re.compile(r"\*{1,2}(?:ahem|sighs?|snaps fingers|clears throat|chuckles|laughs|rolls eyes)[ \t]{0,4}[.!…]?\*{1,2}",re.I)
 UNIT = re.compile(r"\s+|[^\s]+")
@@ -9,7 +10,11 @@ FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
 CLOSING = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*\r?$")
 
 class PlainStream:
-    def __init__(self):
+    def __init__(self, *, banter=False):
+        self.banter=banter
+        self.has_text=False
+        self.after_sentence=False
+        self.suppress=False
         self.pending=""
         self.inline_ticks=0
         self.fence=None
@@ -27,6 +32,8 @@ class PlainStream:
         return token
 
     def feed(self,text,final=False):
+        if self.suppress:
+            return ""
         self.pending+=text
         out=[]
         while self.pending:
@@ -47,6 +54,16 @@ class PlainStream:
                     if delimiter[0]==self.fence[0] and len(delimiter)>=self.fence[1]:
                         self.fence=None
                 continue
+            if (self.banter and self.has_text and not self.inline_ticks
+                    and (self.after_sentence or self.indent is not None)
+                    and not self.pending[0].isspace()):
+                label=comedy.addendum(self.pending,final)
+                if label is None:
+                    break
+                if label:
+                    self.pending=""
+                    self.suppress=True
+                    break
             # Keep lookahead for recognised marked cues across token boundaries.
             if not final and not self.inline_ticks and self.pending.startswith("*") and len(self.pending)<40:
                 break
@@ -74,8 +91,11 @@ class PlainStream:
                         self.inline_ticks=0
             elif not self.inline_ticks:
                 token=TRAILING.sub("",LEADING.sub("",token))
+            if token.strip():
+                self.has_text=True
+                self.after_sentence=token.endswith((".", "?", "!", "…"))
             out.append(token)
         return "".join(out)
 
-def normalize(text):
-    return PlainStream().feed(text,final=True)
+def normalize(text, *, banter=False):
+    return PlainStream(banter=banter).feed(text,final=True)
