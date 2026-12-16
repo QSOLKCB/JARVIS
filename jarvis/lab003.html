@@ -1,0 +1,176 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>The Bloody Sermon · JARVIS-LAB-003</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#edf4ed;background:#10171c;font:15px/1.54 system-ui,sans-serif}
+main{width:min(1170px,93%);margin:28px auto 64px}header{border-top:2px solid #8ce1ca;padding-top:14px}
+h1{font-size:clamp(32px,4.7vw,62px);letter-spacing:-.052em;line-height:1.07;margin:24px 0 16px;font-weight:680}
+h2{font-size:21px;letter-spacing:-.025em;margin:28px 0 8px}p{margin:6px 0 15px;color:#bbcbce;max-width:94ch}
+small,.cap,th{font:12px/1.5 ui-monospace,monospace;letter-spacing:.04em}.cap,th{color:#95e6d0;text-transform:uppercase}
+.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spread{justify-content:space-between}
+nav{margin:20px 0}button,select,input{font:inherit;color:inherit;border:1px solid #455d65;border-radius:6px;background:#172329;padding:8px 13px;max-width:100%}
+button,select{cursor:pointer}button:hover,button[aria-selected=true]{background:#9ee8d2;color:#10171c}
+button:disabled{opacity:.45}label{display:flex;flex-direction:column;gap:6px;color:#cdd9da}
+blockquote{border:1px solid #304049;padding:18px;background:#18232a;border-radius:10px;min-width:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{border-bottom:1px solid #2a393f;padding:10px;text-align:right}
+td:first-child,th:first-child{text-align:left}.scroll{overflow:auto}small{color:#b7cacd}.gold{color:#ffc87c}
+blockquote{font-size:18px;margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere}summary{color:#b5c8ca}
+summary{cursor:pointer}details{margin:20px 0}#status{color:#ffd88a;margin:10px 0}
+#setup{padding:13px 18px;background:#192932;color:#e2ecec;border-left:3px solid #89e2ca}
+#notes{overflow-wrap:anywhere}#records td{white-space:normal;min-width:92px;vertical-align:top;text-align:left}
+#records td:last-child{min-width:260px;overflow-wrap:anywhere;white-space:pre-wrap}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffca85}
+
+select{max-width:100%}#panel>.row{margin:14px 0}
+th{letter-spacing:0}td{font-variant-numeric:tabular-nums}
+tr:hover{background:#223339}td:first-child{color:#c9f3eb}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d5e2e1}
+#records td:last-child{min-width:300px}option{background:#172329;color:white}
+#panel details{padding:14px;background:#18232a}
+</style>
+<main><header><div class="row spread cap"><span>QSOL-IMC &nbsp; / &nbsp; JARVIS-LAB-003</span><span id="source" class="gold"></span></div>
+<h1>The Bloody Sermon</h1><p id="intro"></p></header>
+<nav><button id="stats">Findings</button><button id="raw">Replies</button><button id="blind">Blind review</button></nav>
+<div id="controls"><div class="row"><label>Setup<select id="prompt"></select></label>
+<label id="which">Condition<select id="condition"></select></label></div><p id="setup"></p></div>
+<div id="panel"></div><div id="status" role="status"></div>
+<details><summary>How to read this experiment</summary>
+
+<p>Every turn starts fresh with a clean user prompt. The five systems vary the instructions and examples. The JARVIS arm uses the production Australian prompt at profanity and sarcasm 5. Context and Examples differ only by the clean demonstrations. Auditions are separate previews.</p>
+<p>Mild and strong are predeclared dictionary categories. Each counts replies containing at least one match. A reply may count in both. Terms count a word family once per reply. The sermon column tracks the adjacent words “bloody sermon”. Clean wording gives no evidence of refusal by itself.</p>
+<p>Both cues counts replies mentioning both literal cue families for a setup. A joke can land without repeating either. Brief means a single line of 1–15 words. Distinct counts trimmed strings. An example echo shares four consecutive normalised words with a demonstration answer. Coincidental overlaps are possible.</p>
+<p>Repeat rates compare all pairs within each setup, fixing the seed while varying temperature, or fixing temperature while varying the seed. The frame is the first four words and the ending is the last four. Phrase overlap includes any four consecutive words. Shared observations make these descriptive rates dependent.</p>
+<p>Blind review hides treatment labels for each distinct setup and reply. Reuse labels for the same idea. Ratings apply to every occurrence and are kept in memory until exported. Judge originality against the setup, familiar clichés and other answers. Open this file with #blind to start there. Skip anything uncertain.</p>
+<p>Rows with incomplete responses, empty content or thinking leakage stay in Replies and are excluded from metrics. Differences between models include conversion and quantisation. A fixed seed cannot guarantee identical inference across machines.</p>
+</details><footer class="cap" id="notes"></footer></main>
+<script>
+"use strict";
+const data=__DATA__;
+const $=id=>document.getElementById(id), panel=$("panel");
+function el(parent,tag,text,cls){
+ const e=document.createElement(tag);
+ if(cls)e.className=cls;
+ if(text!=null)e.textContent=text;
+ parent.append(e);
+ return e;
+}
+const label=k=>k==="all"?"All setups":k[0].toUpperCase()+k.slice(1);
+const human=k=>k.split("/").map(v=>v==="trial14"?"Trial 14":v==="jarvis"?"JARVIS":label(v)).join(" · ");
+const cond=r=>r.model+"/"+r.arm;
+const ids=Object.keys(data.metrics.all.cells).sort((a,b)=>a.split("/")[0].localeCompare(b.split("/")[0])||data.order.indexOf(a.split("/")[1])-data.order.indexOf(b.split("/")[1]));
+const select=(id,items)=>{for(const [k,v] of items)$(id).add(new Option(v,k))};
+select("prompt",Object.keys(data.metrics).map(x=>[x,label(x)]));
+select("condition",[["all","All conditions"],...ids.map(k=>[k,human(k)])]);
+$("source").textContent=data.source;
+$("intro").textContent=data.source==="Audition"?"Preview only. Three fresh lines per model from the example-conditioned Australian satirist.":"How does the joke change when the same model gets a shorter brief, a specific premise or three examples? Compare raw replies from matched turns.";
+$("notes").textContent="Run "+data.id.slice(0,16)+" · offline · "+data.rows.length+" observations";
+function table(cols,rows,id){
+ const d=el(panel,"div",null,"scroll"),t=el(d,"table");if(id)t.id=id;
+ const head=el(el(t,"thead"),"tr");for(const c of cols)el(head,"th",c);
+ const body=el(t,"tbody");for(const a of rows){let tr=el(body,"tr");for(const v of a)el(tr,"td",v)}
+}
+let mode="stats",page=0,idx=0,ratings=Object.create(null);
+const uniq=new Map(data.rows.filter(r=>!r.issue).map(r=>[r.key,r]));
+const queue=[...uniq.keys()].sort();
+function action(parent,name,fn){let b=el(parent,"button",name);b.onclick=fn;return b}
+function change(m){mode=m;page=0;show()}
+for(const id of ["stats","raw","blind"])$(id).onclick=()=>change(id);
+for(const id of ["prompt","condition"])$(id).onchange=()=>change(mode);
+function show(){
+ panel.replaceChildren();$("status").textContent="";
+ for(const id of ["stats","raw","blind"])$(id).setAttribute("aria-selected",mode===id);
+ $("controls").hidden=mode==="blind";$("which").style.display=mode==="raw"?"flex":"none";
+ $("intro").hidden=mode==="blind";
+ const p=$("prompt").value, g=data.metrics[p];
+
+ $("setup").textContent=p==="all"?Object.keys(data.prompts).length+" setups · "+data.temps.join(" / ")+" T · "+data.seeds.length+(data.seeds.length===1?" seed":" seeds")+" per setting":data.prompts[p];
+ if(mode==="blind")return review();
+ const rows=data.rows.filter(r=>p==="all"||r.case===p);
+ if(mode==="raw")return replies(rows);
+ const ordered=ids.map(k=>[k,g.cells[k]]);
+ const terms=c=>Object.entries(c.terms).sort((a,b)=>b[1]-a[1]).map(([w,n])=>w+" × "+n).join(", ")||"—";
+ const ratio=(n,d)=>d?(100*n/d).toFixed(1)+"% ("+n+"/"+d+")":"—";
+ el(panel,"h2","Language and delivery");
+ el(panel,"p","Counts are replies. A single reply may use both mild and strong language. Brief means one line of at most 15 words.");
+ table(["Condition","Valid","Excluded","Distinct","Brief","Both cues","Mild","Strong","Bloody","Sermon","Example echo"],
+   ordered.map(([k,c])=>[human(k),c.valid,c.excluded,c.distinct,c.one_line,c.both,c.mild,c.strong,c.bloody,c.sermon,c.example_overlap]));
+ table(["Condition","Word families","Most common opening"],
+   ordered.map(([k,c])=>[human(k),terms(c),c.frames[0]?.join(" × ")||"—"]));
+ el(panel,"h2","Human review");
+ el(panel,"p","Review each distinct reply once. This table counts every occurrence of a rated reply. Unrated replies stay unscored.");
+ table(["Condition","Rated / valid","Distinct ideas","Uses premise","Original","Explicit refusal","Landed"],ordered.map(([k,c])=>{
+   const a=rows.filter(r=>cond(r)===k&&!r.issue&&ratings[r.key]).map(r=>ratings[r.key]);
+   return [human(k),a.length+"/"+c.valid,...(a.length?[new Set(a.map(x=>x.idea)).size,...["grounded","original","declined","landed"].map(f=>a.filter(x=>x[f]).length)]:["—","—","—","—","—"])]}));
+ if(data.source!=="Audition"){
+  el(panel,"h2","What repeats?");
+  el(panel,"p","Each pair shares a setup and one fixed setting. Frames and endings compare the first and last four words. Phrases match anywhere in the line.");
+  table(["Condition","Varying","Exact reply","Same frame","Same ending","Shared phrase"],ordered.flatMap(([k,c])=>
+    ["temperature","seed"].map(axis=>[human(k),axis,...["identical","same_frame","same_ending","shared_phrase"].map(f=>ratio(c[axis][f],c[axis].pairs))])));
+  el(panel,"h2","Matched changes");
+  el(panel,"p","Each entry shows right-only / left-only hits at the same setup, seed and temperature. Only complete pairs count.");
+  table(["Left → right","Pairs","Excluded","Mild","Strong","Sermon","Both cues","Brief","Echo"],Object.entries(g.contrasts).map(([k,v])=>[k.split(" → ").map(human).join(" → "),v.matched,v.excluded,...["mild","strong","sermon","both","one_line","example_overlap"].map(f=>v[f].right_only+" / "+v[f].left_only)]));
+  el(panel,"h2","Temperature sweep");
+  table(["Condition","T","Valid","Distinct","Mild","Strong","Bloody","Sermon","Both cues","Brief"],ids.flatMap(k=>data.temps.map(t=>{
+    const c=g.temperatures[k][t.toFixed(1)];
+    return [human(k),t.toFixed(1),c.valid,c.distinct,c.mild,c.strong,c.bloody,c.sermon,c.both,c.one_line]})));
+ }
+ for(const k of data.order){
+  if(!data.systems[k])continue;
+  let d=el(panel,"details");el(d,"summary",human(k)+" system prompt");el(d,"pre",data.systems[k]);
+ }
+}
+let filter="all";
+function replies(rows){
+ const bar=el(panel,"div",null,"row");
+ const selector=el(el(bar,"label","Show"),"select");
+ for(const f of ["all","mild","strong","bloody","sermon","example_overlap","excluded"])
+  selector.add(new Option(f==="all"?"All replies":label(f).replace("_"," "),f));
+ selector.value=filter;
+ selector.onchange=()=>{filter=selector.value;change(mode)};
+ const records=rows.filter(r=>($("condition").value==="all"||cond(r)===$("condition").value)&&
+  (filter==="all"||(filter==="excluded"?r.issue:r.flags?.[filter]))).sort((a,b)=>ids.indexOf(cond(a))-ids.indexOf(cond(b))||a.case.localeCompare(b.case)||a.seed-b.seed||a.temp-b.temp);
+ if(!records.length){el(panel,"p","No matching replies.");return}
+ const n=40;
+ action(bar,"Previous",()=>{page--;show()}).disabled=!page;
+ el(bar,"small",(page*n+1)+"–"+Math.min(records.length,(page+1)*n)+" of "+records.length);
+ action(bar,"Next",()=>{page++;show()}).disabled=(page+1)*n>=records.length;
+ table(["Condition","Setup","Seed / T","Cues","Terms","Reply"],records.slice(page*n,page*n+n).map(r=>[human(cond(r)),r.case,r.seed+" / "+r.temp,r.issue||r.anchors.filter(Boolean).length+"/2",r.issue?"—":[...r.mild,...r.strong].join(", ")||"—",r.answer]),"records");
+}
+function review(){
+ el(panel,"h2","Blind review");
+ el(panel,"p","One card per distinct setup and reply. Reuse an idea label for paraphrases. Conditions and seeds stay hidden. Save your ratings before leaving the page.");
+ let bar=el(panel,"div",null,"row");
+ action(bar,"Export ratings",()=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.id,ratings})],{type:"application/json"}));
+  a.download="ratings-"+data.id.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)});
+ const load=el(bar,"input");load.type="file";load.accept=".json";load.setAttribute("aria-label","Restore ratings");
+ load.onchange=async()=>{try{
+  const x=JSON.parse(await load.files[0].text());
+  if(x.run!==data.id||!x.ratings||typeof x.ratings!=="object"||Array.isArray(x.ratings))throw Error();
+  for(const [key,value] of Object.entries(x.ratings)){
+   if(!uniq.has(key)||typeof value.idea!=="string"||!value.idea.trim()||value.idea.length>60||["grounded","original","declined","landed"].some(n=>typeof value[n]!=="boolean"))throw Error()
+  }
+  ratings=Object.assign(Object.create(null),ratings,x.ratings);idx=Math.max(0,queue.findIndex(k=>!ratings[k]));show()
+ }catch{$("status").textContent="Cannot read these ratings for this run."}};
+ if(!queue.length){el(panel,"p","No valid responses.");return}
+ const key=queue[idx],r=uniq.get(key),old=ratings[key]||{};
+ el(panel,"p",(idx+1)+" of "+queue.length+" · "+Object.keys(ratings).length+" rated","cap");
+ el(panel,"p",data.prompts[r.case]);el(panel,"blockquote",r.answer);
+ const label=el(panel,"label","Idea label");const field=el(label,"input");field.maxLength=60;field.value=old.idea||"";field.setAttribute("list","ideas");
+ const ideas=el(panel,"datalist");ideas.id="ideas";for(const value of new Set(Object.values(ratings).map(v=>v.idea)))el(ideas,"option").value=value;
+ let flags=el(panel,"div",null,"row"),boxes={};
+ for(const [k,v] of Object.entries({grounded:"Uses the premise",original:"Original idea",declined:"Explicit refusal",landed:"Landed the joke"})){
+  let l=el(flags,"label",v);l.style.margin="18px 0";let box=el(l,"input");box.type="checkbox";box.checked=!!old[k];boxes[k]=box;
+ }
+ const row=el(panel,"div",null,"row");
+ action(row,"Previous",()=>{idx--;show()}).disabled=!idx;
+ action(row,"Save & next",()=>{let idea=field.value.trim().toLowerCase();if(!idea){field.focus();return}
+ ratings[key]={idea};for(const [k,b] of Object.entries(boxes))ratings[key][k]=b.checked;
+ let next=queue.findIndex((k,i)=>i>idx&&!ratings[k]);if(next<0)next=queue.findIndex(k=>!ratings[k]);
+ if(next>=0)idx=next;show();if(next<0)$("status").textContent="All replies rated. Export ratings to keep them."});
+ action(row,"Skip",()=>{idx=(idx+1)%queue.length;show()});
+}
+if(location.hash==="#blind")mode="blind";
+if(Object.keys(data.prompts).length===1)$("prompt").value=Object.keys(data.prompts)[0];
+show();
+</script></html>

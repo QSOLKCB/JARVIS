@@ -61,6 +61,18 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-003 — The Bloody Sermon
+
+Audition an Australian satirist with three fresh setups and a straight face.
+Run this from the repository with Ollama and stock Qwen3 8B installed.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab003 --audition
+```
+
+[Compare five prompts and rate the punchlines blind](docs/LAB-003.md).
+The local lab keeps the dashboard settings and both models unchanged.
+
 ## JARVIS-005B — How about a cup of STFU?
 
 Offer JARVIS a cup of shut the fuck up. It gets one shot at the comeback
