@@ -24,7 +24,7 @@ class Profiles(unittest.TestCase):
     def test_default_and_rejection_before_inference(self):
         with patch.object(rt, "api") as api:
             self.assertFalse(rt.profiles()["unhinged"])
-            self.assertEqual(config()["profile"], "corporate")
+            self.assertEqual(config()["profile"], "stock")
             self.assertEqual(config()["persona"], "british")
             with self.assertRaises(rt.ProfileUnavailable):
                 config(profile="unhinged")
@@ -57,7 +57,7 @@ class Profiles(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)/"memory"
             configs = [config(profile=m, persona=v, memory=True, sarcasm=0, profanity=0)
-                       for m in ("corporate","unhinged") for v in rt.PERSONAS]
+                       for m in ("stock","unhinged") for v in rt.PERSONAS]
             for i,c in enumerate(configs):
                 with patch.object(rt, "model_identity", return_value="digest"), \
                      patch.object(rt.OPENER,"open",return_value=response("Test reply.")):
@@ -132,3 +132,18 @@ class Profiles(unittest.TestCase):
             self.assertIsNone(intent.propose("Open Blender", ["blender"]))
             self.assertEqual(api.call_args.args[1]["model"],rt.MODEL)
             self.assertTrue(all(not call.args for call in identity.call_args_list))
+
+    @patch.object(rt,"ALLOW_UNHINGED",True)
+    def test_banter_dials_change_delivery_without_changing_models(self):
+        for profile in ("stock","unhinged"):
+            settings = dict(profile=profile,persona="australian")
+            loud,_ = ghost.prepare(config(**settings,sarcasm=5,profanity=4),observation={})
+            quiet,_ = ghost.prepare(config(**settings,sarcasm=0,profanity=0),observation={})
+            self.assertEqual(loud["model"],quiet["model"])
+            self.assertIn("Adelaide shitposter",loud["messages"][0]["content"])
+            self.assertIn("Swear naturally",loud["messages"][0]["content"])
+            self.assertNotIn("shitposter",quiet["messages"][0]["content"])
+            self.assertIn("skip the jokes",quiet["messages"][0]["content"])
+            for request in (loud,quiet):
+                self.assertIn("plausible emergencies",request["messages"][0]["content"])
+                self.assertNotIn("tools",request)

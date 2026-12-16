@@ -15,11 +15,11 @@ async function dashboard(available=true){
     crypto:{randomUUID:()=>"turn"},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
     fetch:async (path,options)=>{
       const result=json=>({ok:true,json:async()=>json});
-      if(path==="/api/profiles")return result({corporate:"stock",optional_model:"alt",unhinged:available,reason:"disabled"});
+      if(path==="/api/profiles")return result({stock:"stock",optional_model:"alt",unhinged:available,reason:"disabled"});
       if(path==="/api/telemetry")return result({ram_total_bytes:1,ram_available_bytes:1,load_1m:0,logical_cpus:1});
       calls.push([path,JSON.parse(options.body)]);
       if(path==="/api/compare")return result({seed:42,results:[
-        {profile:"corporate",model:"stock",model_digest:"123",type:"done",words:2,answer:"<test>"},
+        {profile:"stock",model:"stock",model_digest:"123",type:"done",words:2,answer:"<test>"},
         {profile:"unhinged",model:"alt",model_digest:"456",type:"incomplete",reason:"token_budget",answer:"partial"}]});
       throw Error("Unexpected request");
     }};
@@ -28,10 +28,11 @@ async function dashboard(available=true){
   return {node,calls,vm};
 }
 
-test("stock British default, optional choices unavailable without server opt-in",async()=>{
+test("stock Adelaide default, optional choices unavailable without server opt-in",async()=>{
   const {node}=await dashboard(false);
-  expect(node("profile").value).toBe("corporate");
-  expect(node("persona").value).toBe("british");
+  expect(node("profile").value).toBe("stock");
+  expect(node("persona").value).toBe("australian");
+  expect(node("nickname").textContent).toBe("Aussie Larrikin");
   expect(node("alt").disabled).toBe(true);
   expect(node("both").disabled).toBe(true);
   expect(node("availability").textContent).toContain("disabled");
@@ -42,6 +43,8 @@ test("changing character clears the channel and resets memory consent",async()=>
   expect(node("alt").disabled).toBe(false);
   node("profile").value="unhinged";
   node("profile").onchange();
+  node("persona").value="scottish";
+  node("persona").onchange();
   node("log").textContent="earlier turn";
   node("audio").src="prior";
   node("memory").checked=true;
@@ -69,11 +72,11 @@ test("paired view submits one unsaved request, displays plain text and never que
   await vm.send(vm.start(),"Question");
   expect(calls.length).toBe(1);
   expect(calls[0][0]).toBe("/api/compare");
-  expect(calls[0][1]).toMatchObject({memory:false,persona:"british",text:"Question"});
-  expect(node("corporateAnswer").textContent).toBe("<test>");
+  expect(calls[0][1]).toMatchObject({memory:false,persona:"australian",text:"Question"});
+  expect(node("stockAnswer").textContent).toBe("<test>");
   expect(node("unhingedStats").textContent).toContain("token_budget");
   expect(node("state").textContent).toBe("INCOMPLETE");
-  node("profile").value="corporate";
+  node("profile").value="stock";
   node("profile").onchange();
   expect(node("comparison").hidden).toBe(true);
   expect(node("unhingedAnswer").textContent).toBe("");

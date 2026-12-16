@@ -25,7 +25,7 @@ def config(obj):
     if not isinstance(obj,dict):
         raise ValueError("Expected object")
     c={"id":identifier(obj.get("id")), "text":rt.validate_text(obj.get("text"))}
-    c["profile"]=obj.get("profile","corporate")
+    c["profile"]=obj.get("profile","stock")
     rt.model_name(c["profile"])
     c["persona"]=obj.get("persona","british")
     if not isinstance(c["persona"],str) or c["persona"] not in rt.PERSONAS:
@@ -115,7 +115,7 @@ def cancel(key):
         return event is not None
 
 SARCASM = (
-    "No sarcasm.",
+    "No sarcasm. Use plain, respectful language and skip the jokes.",
     "Gentle dry wit.",
     "Occasional teasing.",
     "Dry conversational sarcasm.",
@@ -126,6 +126,14 @@ SARCASM = (
 
 def prompt(c,*,style="concise"):
     system=rt.prompt_for(c["profanity"], c["persona"])+"\n"+SARCASM[c["sarcasm"]]
+    if c["sarcasm"] >= 4:
+        system+=(
+            "\nFor harmless banter, talk like a quick-witted friend who knows the operator well. "
+            "Pick one specific absurd detail, roast it and stop. No lectures or polite rescue paragraph. "
+            "On a real technical question, answer accurately first. Never let a joke sound like unsafe advice."
+        )
+        if c["persona"] == "australian":
+            system+=" Bring the cheek of an Adelaide shitposter. Sound like a local talking to a mate."
     system+="\n"+brevity.instruction(c["verbosity"],boot=c["boot"],style=style)
     if c["boot"]:
         system+="\nGenerate an original brief greeting for interface activation. Do not claim unobserved system checks."
@@ -267,7 +275,7 @@ def compare(c, event):
     rt.model_identity("unhinged")
     observation = context.snapshot()
     results = []
-    for profile in ("corporate", "unhinged"):
+    for profile in ("stock", "unhinged"):
         if event.is_set():
             raise Cancelled("Cancelled")
         parts = []

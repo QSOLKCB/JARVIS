@@ -3,8 +3,8 @@
 <title>JARVIS | QSOL-IMC</title><link rel="stylesheet" href="/style.css"></head>
 <body><header><div><small>QSOL-IMC / SOVEREIGN COMMAND INTERFACE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE PERSONALITY DISORDER // 005</div></header>
 <main><aside class="systems"><div class="panel-kicker">01 / SYSTEMS</div><h2>MEASURED TELEMETRY</h2><p id="telemetry">Waiting for local telemetry</p><div class="metric"><span>RAM allocation</span><meter id="ramMeter" min="0" max="1" hidden aria-label="Measured RAM usage"></meter></div><p id="gpu">Waiting for GPU telemetry</p><div class="metric"><span>GPU utilisation</span><meter id="gpuMeter" min="0" max="1" hidden aria-label="Measured first GPU utilisation"></meter></div><div class="metric"><span>VRAM allocation</span><meter id="vramMeter" min="0" max="1" hidden aria-label="Measured first GPU memory usage"></meter></div><h2>PERSONALITY</h2>
-<label>Profanity <output id="profanityValue">3</output><input id="profanity" type="range" min="0" max="5" value="3"></label>
-<label>Sarcasm <output id="sarcasmValue">3</output><input id="sarcasm" type="range" min="0" max="5" value="3"></label>
+<label>Profanity <output id="profanityValue">4</output><input id="profanity" type="range" min="0" max="5" value="4"></label>
+<label>Sarcasm <output id="sarcasmValue">5</output><input id="sarcasm" type="range" min="0" max="5" value="5"></label>
 <label>Verbosity <output id="verbosityValue">1 — Conversational</output><input id="verbosity" type="range" min="0" max="2" value="1"><small>0 — Brutal · 1 — Conversational · 2 — Detailed</small></label>
 <label>Voice speed <output id="speedValue">1</output><input id="speed" type="range" min=".75" max="1.5" step=".05" value="1"></label>
 <label><input id="think" type="checkbox"> Quantum superintelligence (thinking mode)</label>
@@ -19,12 +19,12 @@
 <aside class="operator"><div class="panel-kicker">03 / COMMUNICATIONS</div><h2>OPERATOR CHANNEL</h2>
 <div class="profiles">
 <label>Model<select id="profile" autocomplete="off">
-<option value="corporate">Corporate</option>
+<option value="stock">Stock Qwen3</option>
 <option value="unhinged" id="alt" disabled>Unhinged</option>
 <option value="compare" id="both" disabled>Compare both</option>
 </select></label>
 <label>Personality<select id="persona" autocomplete="off">
-<option value="british">British</option><option value="scottish">Scottish</option><option value="australian">Australian</option>
+<option value="australian" selected>Australian</option><option value="scottish">Scottish</option><option value="british">British</option>
 </select></label>
 </div>
 <strong id="nickname"></strong>
@@ -37,7 +37,7 @@
 <div class="panel-kicker">SAME PROMPT / NO MEMORY OR PLAYBACK</div>
 <p id="comparePrompt"></p>
 <div class="pair">
-<article><h2 id="corporateTitle"></h2><small id="corporateStats"></small><p id="corporateAnswer"></p></article>
+<article><h2 id="stockTitle"></h2><small id="stockStats"></small><p id="stockAnswer"></p></article>
 <article><h2 id="unhingedTitle"></h2><small id="unhingedStats"></small><p id="unhingedAnswer"></p></article>
 </div></section>
 <section class="command operations" aria-label="Operator-controlled desktop operations">

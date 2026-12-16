@@ -10,8 +10,8 @@
 
 JARVIS is a QSOL-IMC parody of cinematic AI dashboards, powered by real local
 language inference, British neural speech and a deliberately excessive classical
-GPU visualisation. It starts with stock Qwen3 and a British butler. You can
-switch to Scotland or Adelaide without changing models. All replies come from
+GPU visualisation. The dashboard opens with an Adelaide larrikin running on stock Qwen3.
+Switch to a Scottish or British butler whenever you fancy. All replies come from
 local inference. Chat has no shell access.
 
 ## Run JARVIS
@@ -63,11 +63,13 @@ committed uv.lock; see the installation guide for this limitation.
 
 ## JARVIS-005 — The Personality Disorder
 
-Choose **Model** and **Personality** in the operator channel. The same three
+The dashboard starts with sarcasm at 5, profanity at 4 and conversational brevity.
+Dial both down to zero for a straight answer. Choose **Model** and **Personality**
+in the operator channel. The same three
 system prompts work with both models. The names below identify the combinations.
 George remains the speaking voice across all six.
 
-| Personality | Corporate · stock Qwen3 | Unhinged · optional Q4_K_M |
+| Personality | Stock Qwen3 | Unhinged · optional Q4_K_M |
 | --- | --- | --- |
 | British | The Gentleman | The Disgruntled Butler |
 | Scottish | Edinburgh | Glasgow After Midnight |

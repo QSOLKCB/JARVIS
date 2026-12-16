@@ -123,7 +123,7 @@ JARVIS_UNHINGED=1 uv run --offline --no-sync python -m jarvis serve
 ```
 
 Open the dashboard and explicitly choose **Unhinged** or **Compare both**.
-Every fresh page starts on **Corporate / British**. Leave JARVIS_MODEL at its
+Every fresh page starts on **Stock Qwen3 / Australian**. Leave JARVIS_MODEL at its
 stock default. To remove the optional choices, restart without JARVIS_UNHINGED.
 Reload after provisioning. If the model becomes unavailable mid-session,
 JARVIS reports the error without silently changing models.
@@ -143,7 +143,7 @@ cannot guarantee correct output.
 | Control | Purpose |
 | --- | --- |
 | INITIATE CORE | Generated greeting and classical visual boot effect |
-| Model | Corporate by default, Unhinged or Compare both when enabled |
+| Model | Stock Qwen3 by default, Unhinged or Compare both when enabled |
 | Personality | British, Scottish or Australian wording with the same Kokoro voice |
 | Transmit / Compare | Submit typed text to the selected model or pair |
 | Record / Stop & send | Record one microphone turn and transcribe locally |
@@ -156,8 +156,8 @@ cannot guarantee correct output.
 | Clear all saved memory | Delete rows for all models and personalities |
 | Render quality | Economy 12k / Standard 36k / Ultra 72k particles |
 
-For sharp, concise banter, try profanity 5, sarcasm 5, verbosity 1 and thinking
-off. For professional use, reduce profanity and sarcasm. These are soft
+The dashboard starts with Australian banter, profanity 4, sarcasm 5, verbosity 1 and
+thinking off. The API keeps its previous British defaults when no personality is supplied. For professional use, reduce profanity and sarcasm. These are soft
 preferences, not guaranteed behaviour. The graphics are fictional effects;
 hardware readings are actual sampled telemetry.
 

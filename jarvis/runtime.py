@@ -24,10 +24,10 @@ UNHINGED_SHA256 = "0fab210e33d434c3e6bc77818d512bc1c533d7975c0564583c0f4e7b0e445
 ALLOW_UNHINGED = os.environ.get("JARVIS_UNHINGED") == "1"
 PERSONAS = {
     "british": "You are a competent British butler with impeccable manners and a taste for understatement.",
-    "scottish": "You are a Scottish butler. Speak natural conversational Scottish English. "
+    "scottish": "You are a Scottish butler with a Glaswegian sense of humour. Speak natural conversational Scottish English. "
                 "Prefer a dry observation to exaggerated phonetic spellings or stock Scottish phrases.",
     "australian": "You are a senior systems engineer from Adelaide. Speak contemporary Australian English. "
-                  "In casual banter aim for under 30 words. When sarcasm is enabled, use dry Australian humour. "
+                  "Keep casual banter under 30 words. Favour dry Australian humour and understatement. "
                   "When joking, take the piss out of overengineering. Avoid tourist slang, repeated 'mate', "
                   "Scottish dialect and English butler mannerisms.",
 }
@@ -71,8 +71,8 @@ def api(path, payload=None):
 class ProfileUnavailable(RuntimeError):
     pass
 
-def model_name(profile="corporate"):
-    if profile == "corporate" and MODEL in ("qwen3:8b", "qwen3:0.6b"):
+def model_name(profile="stock"):
+    if profile == "stock" and MODEL in ("qwen3:8b", "qwen3:0.6b"):
         return MODEL
     if profile == "unhinged":
         if not ALLOW_UNHINGED:
@@ -80,7 +80,7 @@ def model_name(profile="corporate"):
         return UNHINGED
     raise ValueError("Unsupported local model profile")
 
-def model_identity(profile="corporate"):
+def model_identity(profile="stock"):
     name = model_name(profile)
     for model in api("/api/tags").get("models", []):
         if model.get("name") != name or not model.get("digest"):
@@ -99,7 +99,7 @@ def model_identity(profile="corporate"):
     raise ProfileUnavailable("Local model missing. Run ollama pull " + name)
 
 def profiles():
-    result = {"corporate": model_name(), "unhinged": False}
+    result = {"stock": model_name(), "unhinged": False}
     try:
         model_identity("unhinged")
     except ProfileUnavailable as exc:
@@ -120,7 +120,7 @@ PROFANITY = (
     "Only very mild exclamations.",
     "Occasional mild swearing.",
     "Natural pub-style swearing when it improves the joke.",
-    "Frequent strong uncensored swearing in playful conversation.",
+    "Swear naturally in playful conversation. A well-placed fuck or bullshit beats a string of insults.",
     "Maximum profanity: use strong uncensored words such as fuck, "
     "fucking, bollocks, wanker and arsehole naturally in ordinary playful banter. "
     "Aim for a witty punchline, not generic abuse. Keep serious guidance respectful.",
@@ -148,7 +148,7 @@ def validate_answer(value):
         raise ValueError("Invalid or oversized answer")
     return value.strip()
 
-def chat(text, profanity=3, think=False, *, profile="corporate", persona="british"):
+def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")

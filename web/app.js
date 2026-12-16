@@ -12,20 +12,20 @@ const names={
   scottish:["Edinburgh","Glasgow After Midnight"],
   australian:["Aussie Larrikin","Aussie Shitposter"]
 };
-const profiles=["corporate","unhinged"];
+const profiles=["stock","unhinged"];
 let modelInfo;
 const comparing=()=>$("profile").value==="compare";
-$("profile").value="corporate";
-$("persona").value="british";
+$("profile").value="stock";
+$("persona").value="australian";
 $("memory").checked=false;
 function showSelection(){
   const pair=names[$("persona").value];
   $("nickname").textContent=comparing()?"Compare both · replies below":pair[profiles.indexOf($("profile").value)];
   if(modelInfo){
-    const activeModel=comparing()?modelInfo.corporate+" vs "+modelInfo.optional_model:
-      $("profile").value==="unhinged"?modelInfo.optional_model:modelInfo.corporate;
+    const activeModel=comparing()?modelInfo.stock+" vs "+modelInfo.optional_model:
+      $("profile").value==="unhinged"?modelInfo.optional_model:modelInfo.stock;
     $("availability").textContent=activeModel+" · "+(modelInfo.unhinged?
-      ($("profile").value==="corporate"?"Unhinged available locally.":"Experimental replies may be unsafe."):modelInfo.reason);
+      ($("profile").value==="stock"?"Unhinged available locally.":"Experimental replies may be unsafe."):modelInfo.reason);
   }
   $("comparison").hidden=!comparing();
   $("audio").hidden=comparing();
@@ -33,7 +33,7 @@ function showSelection(){
   $("comparisonHint").hidden=!comparing();
   $("send").textContent=comparing()?"Compare":"Transmit";
   profiles.forEach((p,i)=>{
-    $(p+"Title").textContent=(i?"Unhinged":"Corporate")+" · "+pair[i];
+    $(p+"Title").textContent=(i?"Unhinged":"Stock Qwen3")+" · "+pair[i];
     $(p+"Answer").textContent=$(p+"Stats").textContent="";
   });
   $("comparePrompt").textContent="";
@@ -110,7 +110,7 @@ function enqueue(turn,text,final=false){const result=takeSentences((turn.rest||"
 async function compare(turn,request){
   showSelection();
   $("comparePrompt").textContent=request.text;
-  $("note").textContent="Running Corporate then Unhinged locally…";
+  $("note").textContent="Running Stock Qwen3 then Unhinged locally…";
   const result=await (await post("/api/compare",request,turn.controller.signal)).json();
   if(!current(turn))return;
   for(const f of result.results){
@@ -147,7 +147,7 @@ $("stopAudio").onclick=interrupt;
 // Native media controls can replay audio after the inference turn has finished.
 for(const event of ["play","playing","pause","ended","emptied","error"]){$("audio").addEventListener(event,controls);}
 $("form").addEventListener("submit",async e=>{e.preventDefault();const text=$("input").value.trim();if(!text)return;const turn=start();if(!turn)return;try{if(turn.profile!=="compare")await audioGraph();$("input").value="";await send(turn,text);}catch(e){fail(turn,e);}});
-$("boot").onclick=async()=>{const turn=start();if(!turn)return;try{await audioGraph();await send(turn,"The operator has activated the local dashboard. Introduce yourself in one witty sentence.",true);}catch(e){fail(turn,e);}};
+$("boot").onclick=async()=>{const turn=start();if(!turn)return;try{await audioGraph();await send(turn,"The operator has activated the local dashboard. Introduce yourself in one sentence using the selected tone.",true);}catch(e){fail(turn,e);}};
 // Every asynchronous capture operation owns its stream, source, recorder and timer.
 function disposeCapture(capture,stopRecorder=false){
   if(!capture)return;
