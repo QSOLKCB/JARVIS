@@ -124,14 +124,17 @@ PROFANITY = (
     "Keep serious guidance respectful.",
 )
 
-def prompt_for(profanity, persona="british", *, serious=False):
+def prompt_for(profanity, persona="british", *, serious=False, banter=True):
     if not isinstance(persona, str) or persona not in PERSONAS:
         raise ValueError("Unsupported personality")
     if type(profanity) is not int or not 0 <= profanity <= 5:
         raise ValueError("Profanity level must be 0–5")
     if serious:
         return PERSONALITY.format(persona="Give clear, practical guidance without roleplay.")
-    return PERSONALITY.format(persona=PERSONAS[persona]) + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
+    tone = PROFANITY[profanity]
+    if not banter and profanity >= 3:
+        tone = ("Maximum profanity allowed. " if profanity == 5 else "") + "Keep the focus on the question."
+    return PERSONALITY.format(persona=PERSONAS[persona]) + f"\nProfanity: {profanity}/5. " + tone
 
 def sampling_options(profanity, think, num_predict):
     # Keep the professional CI profile conservative. Restore the owner's
@@ -148,27 +151,28 @@ def validate_answer(value):
         raise ValueError("Invalid or oversized answer")
     return value.strip()
 
-def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
+def chat(text, profanity=3, think=False, *, profile="stock", persona="british", sarcasm=3):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
-    from . import context, plain, brevity, comedy
+    from . import dialogue, plain, brevity
+    if type(sarcasm) is not int or not 0 <= sarcasm <= 5:
+        raise ValueError("Invalid sarcasm")
     identity = model_identity(profile)
-    observation=context.snapshot()
-    serious = comedy.urgent(text)
-    persona_prompt = prompt_for(profanity, persona, serious=serious)
-    delivery = comedy.serious_instruction(text) if serious else brevity.instruction(1)
+    kind = dialogue.route(text, sarcasm=sarcasm)
+    system, _ = dialogue.system(text,kind,persona=persona,profanity=profanity,
+                                sarcasm=sarcasm,verbosity=1)
     payload = {"model": model_name(profile), "stream": False, "think": think,
-               "messages": [{"role": "system", "content": context.grounding(observation)+"\n"+persona_prompt+"\n"+delivery},
+               "messages": [{"role": "system", "content": system},
                             {"role": "user", "content": text}],
-               "options": sampling_options(0 if serious else profanity, think, brevity.budget(1,think))}
+               "options": sampling_options(0 if kind=='urgent' else profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")
-    answer = validate_answer(plain.normalize(r["message"]["content"],banter=not serious))
+    answer = validate_answer(plain.normalize(r["message"]["content"],banter=kind=="banter"))
     if model_identity(profile) != identity:
         raise RuntimeError("Model identity changed during inference")
-    return {"answer": answer, "model": payload["model"], "persona": persona, "model_digest": identity,
+    return {"answer": answer, "route": kind, "model": payload["model"], "persona": persona, "model_digest": identity,
             "prompt": payload, "eval_count": r.get("eval_count"),
             "eval_duration_ns": r.get("eval_duration")}
 

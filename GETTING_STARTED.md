@@ -1,4 +1,4 @@
-# Getting started — JARVIS v0.5.1 candidate
+# Getting started — JARVIS v0.5.2 candidate
 
 Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
 root (except the system package installation). JARVIS uses a browser; it does
@@ -94,7 +94,7 @@ uv run --offline --no-sync python -m jarvis doctor
 uv run --offline --no-sync python -m jarvis serve
 ```
 
-The v0.5.1 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
+The v0.5.2 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
 to reconcile local lock metadata, run `uv lock` in a network-enabled setup
 and inspect the diff before accepting changes; do not use an upgrade flag.
 If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
@@ -172,7 +172,7 @@ hardware readings are actual sampled telemetry.
    sarcasm and profanity at zero and check a serious scenario for plain language.
 3. Toggle thinking both ways. Check that the spoken and visible answer excludes
    the reasoning. Interrupt speech, then try a microphone turn.
-4. Choose Compare both. The same system prompt, operator text, measured snapshot,
+4. Choose Compare both. The same system prompt, operator text, snapshot (if requested),
    explicit sampling settings and seed 42 go to both models. The two cards show
    observed identities and completion details. Compare uses no memory, playback
    or boot greeting. A fixed seed does not guarantee repeatable model output.
@@ -268,6 +268,33 @@ stops browser playback and requests cooperative model cancellation. An existing
 Ollama read or Kokoro synthesis may finish before its worker releases; retry
 only after the busy message clears. This is not hard process preemption.
 
+## The STFU protocol
+
+With sarcasm above zero, try a sarcastic offer of tea, then a sweary
+debugging question. Look for **Banter** followed by **Technical** in the
+status line. **Interrupt** still stops playback. This needs no new switch.
+
+Only the latest message selects the route. Local wording rules can miss
+an indirect request or misread a joke. **Telemetry** adds a timestamped
+sample. **Capabilities** adds the application contract. **Banter** skips
+earlier diagnostic and capability pairs in contextual callbacks. The
+dashboard continues to poll its own meters independently.
+
+On banter turns only, JARVIS holds back a possible closing offer such as
+“How can I help you?” after a sentence or line break. It drops that offer
+only if the reply ends there. A standalone question or further detail
+survives. This affects text, speech and saved answers. Sarcasm zero
+selects **Direct** for casual chat and bypasses both comedy filters.
+
+Run seven synthetic cases with and without a preceding offer to put the kettle
+on. Compare raw and delivered text, routes and requests in observations.json.
+
+    out="evidence/stfu-$(date +%Y%m%d-%H%M%S)"
+    uv run --offline --no-sync python -m jarvis.comedy_probe --suite stfu --output "$out"
+    (cd "$out" && sha256sum -c SHA256SUMS)
+
+Use the model and persona options below to repeat this on the optional model.
+
 ## The Comedy Invariant
 
 **Contextual callbacks** starts on in the dashboard. With disk saving off,
@@ -311,8 +338,8 @@ Choose a fresh output directory for each model.
 
 For the optional model, run the probe with `JARVIS_UNHINGED=1` and
 `--profile unhinged`. Select `--persona scottish` or `--persona british`
-to check the other voices. The probe uses synthetic excerpts, seed 42 and
-a shared telemetry sample. It never opens chat history. Read the paired
+to check the other voices. The probe uses synthetic excerpts and seed 42.
+Only a telemetry pair shares a hardware sample. It never opens chat history. Read the paired
 answers in `observations.json` alongside the raw outputs. Look for one apt
 callback, a clean topic change, useful technical detail and a serious urgent
 reply. Word counts and repeated openings are clues. A person judges delivery.
@@ -343,9 +370,9 @@ counts are diagnostic only; read the actual outputs before judging quality.
 
 The original 002B user-only history remains available with disk saving
 on and callbacks off. API clients must explicitly request callbacks.
-Every request includes a timestamped local read-only hardware sample and a
-capability description. No tools or shell execution are added. Missing metrics
-remain null; the model may still misinterpret supplied context.
+Hardware samples and capability details depend on the [route](#the-stfu-protocol).
+Missing values stay null. The model can misinterpret supplied context.
+Chat has no tool or shell access.
 
 Non-thinking verbosity levels have 240/240/480 token budgets (002D; previously 96/240/480); thinking levels
 512/768/1024. A token or character limit emits an explicit incomplete event,
@@ -379,7 +406,7 @@ Run the paired real-model observation suite in a fresh directory:
     uv run --offline --no-sync python -m jarvis.brevity_probe --output "evidence/brevity-$(date +%Y%m%d-%H%M%S)"
 
 Eight synthetic prompts are compared under the old 002B verbosity policy and
-new policy, using the same seed, model, hardware snapshot and sampling settings.
+new policy, using the same seed, model and sampling settings.
 Brief mode also has a larger token budget in the new arm, so this is a policy
 comparison rather than an isolated prompt experiment for that level. The seed
 is a control, not a guarantee of reproducibility. No personal history is used.
@@ -390,7 +417,7 @@ against the baseline. Human review remains required.
 
 ## The Reality Check
 
-Every production request receives the read-only capability contract; it distinguishes
+Capability questions use a read-only contract. The registry distinguishes
 available, conditional, sampled, disabled, unavailable and not-established states.
 The registry does not grant tools or prove model compliance. Normal streaming is
 still one inference pass. The optional same-model critic is research-only: it
@@ -400,7 +427,7 @@ never handles live conversation, speaks, commits a revision or delays urgent adv
 
 Ten synthetic prompts generate drafts, and three synthetic calibration controls
 exercise false-positive/false-negative review. A completed draft is reviewed once
-against the same measured snapshot; incomplete drafts are not reviewed. Malformed
+against a shared hardware snapshot. Only telemetry drafts receive it as input. Incomplete drafts are not reviewed. Malformed
 or truncated critic output abstains, never substitutes a response. The candidate
 and original are preserved separately, with exact payloads, timing and SHA-256
 checksums. All semantic decisions require human review. No personal history used.

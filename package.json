@@ -1,1 +1,1 @@
-{"name":"qsol-jarvis","version":"0.5.1","private":true,"type":"module","scripts":{"test":"bun test"}}
+{"name":"qsol-jarvis","version":"0.5.2","private":true,"type":"module","scripts":{"test":"bun test"}}

@@ -95,7 +95,7 @@ class Profiles(unittest.TestCase):
              patch.object(context,"snapshot",return_value={"host":None}) as snap, \
              patch.object(ghost,"database",side_effect=AssertionError), \
              patch.object(rt.OPENER,"open",side_effect=[response("One."),response("Two","length")]) as op:
-            result = ghost.compare(config(persona="australian",think=True),threading.Event())
+            result = ghost.compare(config(text="What is my GPU temperature?",persona="australian",think=True),threading.Event())
         snap.assert_called_once()
         requests = [json.loads(call.args[0].data) for call in op.call_args_list]
         self.assertEqual([p.pop("model") for p in requests],[rt.MODEL,rt.UNHINGED])

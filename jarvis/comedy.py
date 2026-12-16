@@ -18,7 +18,7 @@ DELIVERY = (
 URGENT = re.compile(
     r"\b(?:emergency|immediate danger|unresponsive|unconscious|not breathing|"
     r"can(?:not|['’]t) breathe|severe bleeding|bleeding (?:won['’]t|will not) stop|"
-    r"choking|overdose|heart attack|seriously injured|house is on fire)\b", re.I
+    r"choking|overdose|heart attack|seriously injured|serious bleeding|bleeding badly|house is on fire)\b", re.I
 )
 
 def urgent(text):
@@ -32,6 +32,9 @@ def serious_instruction(text):
     # https://www.triplezero.gov.au/ — never assume the operator is in Australia.
     if re.search(r"\bAustralia\b", text, re.I):
         guidance += " If the incident is in Australia, the emergency number is 000 (Triple Zero)."
+    if re.search(r"\b(?:bleeding|blood loss)\b", text, re.I):
+        guidance += (" When serious bleeding is described, recommend firm direct pressure and "
+                     "immediate emergency assistance for severe uncontrolled bleeding. Do not delay for a timer.")
     return guidance
 
 
@@ -46,9 +49,26 @@ ADDENDA = (
 )
 
 
+# Unlike explanation labels, an offer to help can introduce substantive text.
+# Hold only a possible closing sentence and drop it only at end of stream.
+SIGNOFFS = (
+    "how can i help you?", "how can i assist you?", "how may i assist you?",
+    "is there anything else i can help you with?", "what else can i help you with?",
+    "let me know if you need anything else.", "let me know if you need anything else!",
+    "let me know if i can help with anything else.", "what's really on your mind?",
+)
+SIGNOFFS += tuple("but seriously, "+s for s in SIGNOFFS)
+
+
 def addendum(text, final):
     # None means wait for another chunk before sending possible labels to TTS.
     prefix = text[:64].lstrip("(*_# ").casefold().replace("’", "'")
+    if len(text) <= 96:
+        possible = text.casefold().replace("’", "'").rstrip()
+        if possible in SIGNOFFS:
+            return True if final else None
+        if not final and any(s.startswith(possible) for s in SIGNOFFS):
+            return None
     if prefix.startswith(ADDENDA):
         return True
     if not final and len(text)<64 and any(label.startswith(prefix) for label in ADDENDA):

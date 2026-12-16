@@ -127,6 +127,11 @@ function animate(ms=0){
 function play(turn,url){return new Promise((resolve,reject)=>{const a=$("audio"),signal=turn.controller.signal;function clean(){a.removeEventListener("ended",end);a.removeEventListener("error",error);signal.removeEventListener("abort",abort);}function end(){clean();resolve();}function error(){clean();reject(Error("Audio playback failed"));}function abort(){a.pause();clean();reject(new DOMException("Stopped","AbortError"));}if(signal.aborted){abort();return;}a.addEventListener("ended",end,{once:true});a.addEventListener("error",error,{once:true});signal.addEventListener("abort",abort,{once:true});a.src=url;a.play().catch(e=>{if(!signal.aborted)$("note").textContent="Press play to hear this sentence";});});}
 async function pump(turn){if(turn.speaking||!current(turn))return;turn.speaking=true;try{while(current(turn)&&turn.queue.length){const sentence=turn.queue.shift();state("SYNTHESIZING");const wav=await(await post("/api/voice",{text:sentence,speed:turn.speed},turn.controller.signal)).blob();if(!current(turn))return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(wav);state("SPEAKING");await play(turn,audioURL);}if(current(turn)){if(turn.finished)finish(turn);else state("THINKING");}}catch(e){fail(turn,e);}finally{turn.speaking=false;}}
 function enqueue(turn,text,final=false){const result=takeSentences((turn.rest||"")+text,final);turn.rest=result.rest;turn.queue.push(...result.parts.map(spokenSentence).filter(Boolean));void pump(turn);}
+function routeLabel(frame){
+  const names={banter:"Banter",direct:"Direct",technical:"Technical",urgent:"Serious",
+    capabilities:"Capabilities",telemetry:"Telemetry",greeting:"Greeting"};
+  return Object.hasOwn(names,frame.route)?names[frame.route]+" · ":"";
+}
 async function compare(turn,request){
   showSelection();
   $("comparePrompt").textContent=request.text;
@@ -138,7 +143,7 @@ async function compare(turn,request){
     const summary=f.type==="incomplete"?"Incomplete · "+f.reason:
       f.words+" words"+(Number.isFinite(f.tokens_per_second)?" · "+f.tokens_per_second.toFixed(1)+" tok/s":"");
     if(f.type==="incomplete")turn.incomplete=true;
-    $(id+"Stats").textContent=f.model+" · "+f.model_digest.slice(0,12)+" · "+summary;
+    $(id+"Stats").textContent=routeLabel(f)+f.model+" · "+f.model_digest.slice(0,12)+" · "+summary;
     $(id+"Answer").textContent=f.answer;
   }
   $("note").textContent="Comparison below · seed "+result.seed+" · no memory or playback";
@@ -162,7 +167,7 @@ async function send(turn,text,boot=false){
     const output=line("JARVIS","");
     const r=await post("/api/stream",{...request,profile:turn.profile},turn.controller.signal);
     const reader=r.body.getReader(),decoder=new TextDecoder();
-function consume(raw){if(!raw.trim()||!current(turn))return;const f=parseFrame(raw);if(done)throw Error("Data after completion");if(f.type==="delta"){full+=f.text;output.textContent="JARVIS: "+full;$("log").scrollTop=$("log").scrollHeight;enqueue(turn,f.text);}else if(f.type==="incomplete"){done=true;incomplete=true;turn.incomplete=true;$("note").textContent="Incomplete response: "+f.reason+" // not saved to memory";}else if(f.type==="done"){done=true;$("note").textContent=f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");}else throw Error(f.error||"Inference cancelled");}
+function consume(raw){if(!raw.trim()||!current(turn))return;const f=parseFrame(raw);if(done)throw Error("Data after completion");if(f.type==="delta"){full+=f.text;output.textContent="JARVIS: "+full;$("log").scrollTop=$("log").scrollHeight;enqueue(turn,f.text);}else if(f.type==="incomplete"){done=true;incomplete=true;turn.incomplete=true;$("note").textContent=routeLabel(f)+"Incomplete response: "+f.reason+" // not saved to memory";}else if(f.type==="done"){done=true;$("note").textContent=routeLabel(f)+f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");}else throw Error(f.error||"Inference cancelled");}
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 if(!current(turn))return;
 if(!done)throw Error("Incomplete inference stream");

@@ -1,6 +1,6 @@
 # Roadmap
 
-Current target **v0.5.1 — THE COMEDY INVARIANT** (experimental release candidate).
+Current target **v0.5.2 — HOW ABOUT A CUP OF STFU?** (experimental release candidate).
 Historical milestones below are implementation milestones, not assertions that
 historical tags were published. Future versions are proposed, subject to evidence
 and owner approval.
@@ -87,11 +87,19 @@ Saving history remains optional. Before tagging, review the
 desktop models, including changes of subject, technical questions and urgent
 requests. Keep the 005 checks and verify New chat clears the callback window.
 
+## v0.5.2 — JARVIS-005B — HOW ABOUT A CUP OF STFU?
+
+Keep hardware samples and the capability inventory out of casual chat.
+Show the selected route and suppress recognised customer-service sign-offs
+in banter. Review the [paired turns](GETTING_STARTED.md#the-stfu-protocol)
+for timing, actual callbacks, useful technical answers and serious tone.
+The 005 and 005A desktop checks still apply.
+
 ## Proposed subsequent milestones
 
 | Version | Milestone | Scope and admission gate |
 | --- | --- | --- |
-| v0.5.x | JARVIS-005B — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
+| v0.5.x | JARVIS-005C — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
 | v0.6.0 | JARVIS-006 — THE UNSOLICITED OPINION | Opt-in local monitoring and notifications; bounded polling and clear cancellation |
 | v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
 | v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |

@@ -4,7 +4,7 @@
 
 *Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-**v0.5.1 candidate — THE COMEDY INVARIANT** · Experimental local desktop assistant · Linux x86-64
+**v0.5.2 candidate — HOW ABOUT A CUP OF STFU?** · Experimental local desktop assistant · Linux x86-64
 
 [![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
@@ -60,6 +60,16 @@ First-time setup requires internet access and sufficient disk space. Subsequent
 runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm,
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
+
+## JARVIS-005B — How about a cup of STFU?
+
+Offer JARVIS a cup of shut the fuck up. It gets one shot at the comeback
+without a lecture on manners or an invitation to contact customer support.
+
+The status line shows which prompt JARVIS used. Complain about the price
+of a graphics card and look for **Banter**. Ask how hot your GPU is and
+look for **Telemetry**. The dashboard meters keep running either way.
+[Try the protocol locally](GETTING_STARTED.md#the-stfu-protocol).
 
 ## JARVIS-005A — The Comedy Invariant
 
@@ -149,6 +159,7 @@ local user and installed applications.
 | 004 — THE SOVEREIGN BUTLER | Permission-controlled desktop operations |
 | 005 — THE PERSONALITY DISORDER | Model and personality selection, isolated memory and paired comparisons |
 | 005A — THE COMEDY INVARIANT | Shorter banter, callbacks and a fresh chat control |
+| 005B — HOW ABOUT A CUP OF STFU? | Context by question, visible routes and shorter banter sign-offs |
 
 The 002C endurance/attractor investigation is deferred. The same-model critic
 remains research-only; no automatic correction or additional critic latency

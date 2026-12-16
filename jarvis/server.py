@@ -105,7 +105,8 @@ class Handler(BaseHTTPRequestHandler):
                     if compare:
                         return self.js(200, ghost.compare(config, event))
                     result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False),
-                                     profile=obj.get("profile","stock"), persona=obj.get("persona","british"))
+                                     profile=obj.get("profile","stock"), persona=obj.get("persona","british"),
+                                     sarcasm=obj.get("sarcasm",3))
                     result.pop("prompt")
                     return self.js(200, result)
                 finally:

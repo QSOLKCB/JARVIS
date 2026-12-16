@@ -24,7 +24,7 @@ async function dashboard(available=true){
         {profile:"unhinged",model:"alt",model_digest:"456",type:"incomplete",reason:"token_budget",answer:"partial"}]});
       if(path==="/api/stream"){
         const terminal=calls.at(-1)[1].text==="partial"?
-          {type:"incomplete",reason:"token_budget"}:{type:"done",model:"stock",model_digest:"digest"};
+          {type:"incomplete",reason:"token_budget"}:{type:"done",route:"banter",model:"stock",model_digest:"digest"};
         const frames=[{type:"delta",text:"reply "+calls.length},terminal];
         return {ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body};
       }
@@ -94,6 +94,7 @@ test("tab callbacks keep three completed pairs and exclude partial responses and
   const {node,vm,calls}=await dashboard();
   const ask=(text,boot=false)=>vm.send(vm.start(),text,boot);
   await ask("one");
+  expect(node("note").textContent).toStartWith("Banter · stock");
   await ask("partial");
   await ask("hello",true);
   await ask("two");

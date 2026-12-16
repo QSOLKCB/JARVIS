@@ -23,10 +23,10 @@ class BrevityStreamTests(unittest.TestCase):
         self.assertEqual(new["options"]["seed"],42)
         self.assertEqual(old["messages"][1:],new["messages"][1:])
         self.assertIn("Concise spoken answer.",old["messages"][0]["content"])
-        self.assertIn("15–35 words",new["messages"][0]["content"])
+        self.assertIn("5–15 words",new["messages"][0]["content"])
         self.assertIn("Maximum profanity",new["messages"][0]["content"])
         self.assertIn("plausible emergencies",new["messages"][0]["content"])
-        self.assertIn(OBS["captured_at_utc"],new["messages"][0]["content"])
+        self.assertNotIn(OBS["captured_at_utc"],new["messages"][0]["content"])
         for seed in (True,-1,2147483648):
             with self.assertRaises(ValueError):
                 ghost.prepare(c,observation=OBS,seed=seed)
@@ -47,4 +47,4 @@ class BrevityStreamTests(unittest.TestCase):
         c=config(style="baseline",seed=42)
         payload,_=ghost.prepare(c,observation=OBS)
         self.assertNotIn("seed",payload["options"])
-        self.assertIn("Brevity is the soul of wit",payload["messages"][0]["content"])
+        self.assertIn("one sharp comeback and stop",payload["messages"][0]["content"])

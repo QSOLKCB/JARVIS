@@ -61,7 +61,7 @@ class InvariantTests(unittest.TestCase):
             self.assertIn("Earlier operator fact",users["messages"][1]["content"])
             self.assertNotIn("Assistant catchphrase",str(users))
             self.assertEqual(paired["messages"][2],{"role":"assistant","content":"Assistant catchphrase"})
-            self.assertIn(OBS["captured_at_utc"],users["messages"][0]["content"])
+            self.assertNotIn(OBS["captured_at_utc"],users["messages"][0]["content"])
             ghost.save("Newest user fact","x"*3000,p)
             self.assertIn("Newest user fact",str(ghost.conditioning(p)))
             self.assertNotIn("x"*100,str(ghost.conditioning(p)))

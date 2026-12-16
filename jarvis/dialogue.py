@@ -1,0 +1,92 @@
+"""Local turn selection. Only the current utterance can request live context."""
+import re
+
+from . import brevity, capabilities, comedy, context, runtime as rt
+
+# A hardware mention alone (e.g. the price of a GPU) isn't a request to sample it.
+HARDWARE = re.compile(r"\b(?:gpu|cpu|vram|ram|graphics card|system memory|memory usage)\b")
+READING = re.compile(
+    r"\b(?:temps?|temperatures?|how hot|usage|utili[sz]ation|load|stats|readings?|how full)\b"
+)
+MEMORY = re.compile(
+    r"\b(?:how much (?:of (?:my |the )?)?(?:v?ram|system memory)|"
+    r"(?:v?ram|system memory).{0,36}(?:free|available|remaining|used|using|do i have|is left))\b"
+)
+LIVE = re.compile(r"\b(?:current(?:ly)?|now|today|live|show|check|read|report|give me|tell me)\b")
+QUERY = re.compile(r"\b(?:how (?:hot|much|full)|what(?:'s| is| are)) (?:of )?(?:my|the|our|your)\b")
+METRICS = re.compile(r"\b(?:telemetry|system (?:stats|load|snapshot)|hardware (?:stats|readings)|nvidia-smi)\b")
+CORE = re.compile(r"\b(?:quantum core|initiate core|your core|webgl2?|renderer|spinning (?:sphere|dashboard))\b")
+CAPABILITY = re.compile(
+    r"\b(?:what can you do|your capabilities|can you (?:see|hear|access|run|control|browse|remember)|"
+    r"do you (?:remember|have access)|what did i (?:say|tell)|(?:make|cook|fetch|bring|get) me (?:some |bloody |some bloody )?"
+    r"(?:breakf[ae]st|eggs|lunch|dinner|coffee|tea|a (?:coffee|beer|drink|cup))|"
+    r"(?:launch|open|start|close) (?:the |my )?(?:app|browser|terminal|firefox|blender|folder)|"
+    r"run (?:a |the )?(?:simulation|command)|go to the fridge|what (?:am i|i'm) wearing)\b"
+)
+TASK = re.compile(
+    r"\b(?:explain|summari[sz]e|translate|calculate|implement|debug|diagnose|troubleshoot|"
+    r"fix|traceback|exception|compile|syntax|stack trace|step by step|how (?:do|can|should) i|"
+    r"write (?:me|a|an|some)|give me (?:a |an )?example|what(?: is|'s) (?:the difference|a|an)|"
+    r"why (?:the (?:hell|fuck) )?(?:is|does|won't|can't) (?:my|this|the)|not working|keeps? crashing)\b|```"
+)
+SARCASM = (
+    "No sarcasm. Use plain, respectful language and skip the jokes.",
+    "Gentle dry wit.",
+    "Occasional teasing.",
+    "Dry conversational sarcasm.",
+    "Sharp playful sarcasm.",
+    "Maximum sarcasm: dry, blunt and quick in harmless banter.",
+)
+
+
+def route(text, *, boot=False, sarcasm=3):
+    if comedy.urgent(text):
+        return "urgent"
+    if boot:
+        return "greeting"
+    line = " ".join(text.casefold().replace("’", "'").split())
+    metric = METRICS.search(line) or MEMORY.search(line) or (HARDWARE.search(line) and READING.search(line))
+    task = TASK.search(line)
+    # Avoid attaching local readings to explanations or setup instructions.
+    shorthand = len(line.split()) <= 5 and not line.startswith(("what is ", "what's ", "why ", "how does "))
+    if metric and not task and (LIVE.search(line) or QUERY.search(line) or shorthand
+                                or line.startswith(("how much ", "how hot "))):
+        return "telemetry"
+    if CORE.search(line) or CAPABILITY.search(line):
+        return "capabilities"
+    if task or metric:
+        return "technical"
+    return "banter" if sarcasm else "direct"
+
+
+def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
+           observation=None, style="concise"):
+    """Return the system prompt and just the sample actually supplied to Ollama."""
+    parts = [rt.prompt_for(profanity, persona, serious=kind == "urgent", banter=kind == "banter")]
+    if kind == "urgent":
+        return parts[0] + "\n" + comedy.serious_instruction(text), None
+    sample = None
+    if kind == "telemetry":
+        sample = context.snapshot() if observation is None else observation
+        parts.append(context.measurements(sample))
+    elif kind == "capabilities":
+        parts.append(capabilities.describe(None, memory=memory, core=bool(CORE.search(text.casefold()))))
+    if kind == "banter":
+        parts.append(SARCASM[sarcasm])
+        if sarcasm >= 4 and persona == "australian":
+            parts.append("Bring the cheek of an Adelaide shitposter. Skip the obligatory slang.")
+        parts.append(
+            "Avoid generic refusals for harmless banter. Treat playful swearing as a setup. "
+            "Don't police manners, discuss your programming or offer customer support. "
+            "If they twist your last line, play along with the twist. Read sarcastic offers as jokes."
+        )
+        parts.append(comedy.DELIVERY if style == "concise" else brevity.instruction(verbosity, style=style))
+    else:
+        if not sarcasm or kind == "technical":
+            parts.append(SARCASM[0])
+        if kind == "technical":
+            parts.append("Answer the actual task first. Keep the details needed for a correct result.")
+        parts.append(brevity.instruction(verbosity, boot=kind == "greeting", style=style, banter=False))
+        if kind == "greeting":
+            parts.append("Generate an original brief greeting for interface activation. Do not claim unobserved system checks.")
+    return "\n".join(parts), sample
