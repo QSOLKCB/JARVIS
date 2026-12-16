@@ -151,7 +151,8 @@ def validate_answer(value):
         raise ValueError("Invalid or oversized answer")
     return value.strip()
 
-def chat(text, profanity=3, think=False, *, profile="stock", persona="british", sarcasm=3):
+def chat(text, profanity=3, think=False, *, profile="stock", persona="british", sarcasm=3,
+         greedy=False):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
@@ -166,6 +167,8 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british", 
                "messages": [{"role": "system", "content": system},
                             dialogue.user_message(text,kind)],
                "options": sampling_options(0 if kind=='urgent' else profanity, think, brevity.budget(1,think))}
+    if greedy:
+        payload["options"].update(temperature=0.0, seed=42)
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")

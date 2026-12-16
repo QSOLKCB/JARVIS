@@ -246,8 +246,12 @@ JARVIS_MODEL=qwen3:0.6b uv run --offline --no-sync python -m jarvis smoke
 Smoke generates evidence in a fresh output directory; preserve previous runs
 before repeating it. The CPU pipeline uses the pinned upstream JFK speech
 fixture, an observed transcript, a controlled summarisation task and neural
-speech roundtrip. It qualifies the controlled pipeline, not general model
-accuracy or physical audio devices. Browser graphics checks exercise actual
+speech roundtrip. The smoke task requests a sentence starting with “Your
+country” and uses greedy decoding with seed 42. Both the generated answer
+and the transcription of its audio must contain the whole word “country”.
+Ordinary chat keeps its existing sampling settings. The test qualifies
+the controlled pipeline. General model accuracy and physical audio devices
+are outside its scope. Browser graphics checks exercise actual
 software WebGL2; run `bash scripts/browser-smoke.sh` with port 8765 free and
 Chrome/Chromium installed.
 

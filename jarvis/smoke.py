@@ -53,11 +53,13 @@ def smoke():
         (out / "transcription.txt").write_text(text + "\n")
         require_fixture_transcript(text)
         stage = "chat"
-        # The model receives the actual observed transcript, not the answer key.
-        task = ("In one short sentence, explain the message of this speech. "
-                "Use the word country in your answer.\nSpeech: " + text)
+        # Put the lexical constraint last. Small models otherwise paraphrase
+        # "country" as "nation", leaving no common word for the audio check.
+        task = (f"Speech: {text}\n\n"
+                "Summarise the message of this speech in one short sentence. "
+                'Begin your sentence with the exact words "Your country".')
         start = time.monotonic()
-        answer = rt.chat(task, profanity=0)
+        answer = rt.chat(task, profanity=0, greedy=True)
         times["chat_seconds"] = time.monotonic() - start
         write("response.json", answer)
         require_country(answer["answer"], "Model response")
