@@ -4,7 +4,7 @@
 
 *Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-**v0.5.0 candidate — THE PERSONALITY DISORDER** · Experimental local desktop assistant · Linux x86-64
+**v0.5.1 candidate — THE COMEDY INVARIANT** · Experimental local desktop assistant · Linux x86-64
 
 [![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
@@ -60,6 +60,20 @@ First-time setup requires internet access and sufficient disk space. Subsequent
 runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm,
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
+
+## JARVIS-005A — The Comedy Invariant
+
+Try telling JARVIS how much you spent on a GPU. When it gives you grief,
+tell it Reddit would have done that for free. See if it can land the next
+line without opening with the same greeting or explaining the punchline.
+
+**Contextual callbacks** starts on. JARVIS gets short excerpts from both
+sides of the last three completed exchanges in this tab. **New chat** starts
+fresh. Disk storage stays off unless you enable it. See the
+[callback and memory settings](GETTING_STARTED.md#the-comedy-invariant).
+
+Across all six combinations, playful replies aim for one line of 5–15 words.
+Technical answers can run longer. Set sarcasm to zero to skip the jokes.
 
 ## JARVIS-005 — The Personality Disorder
 
@@ -134,6 +148,7 @@ local user and installed applications.
 | 003 — THE QUANTUM DELUSION | Cinematic classical GPU visualisation |
 | 004 — THE SOVEREIGN BUTLER | Permission-controlled desktop operations |
 | 005 — THE PERSONALITY DISORDER | Model and personality selection, isolated memory and paired comparisons |
+| 005A — THE COMEDY INVARIANT | Shorter banter, callbacks and a fresh chat control |
 
 The 002C endurance/attractor investigation is deferred. The same-model critic
 remains research-only; no automatic correction or additional critic latency

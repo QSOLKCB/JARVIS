@@ -13,10 +13,23 @@ const names={
   australian:["Aussie Larrikin","Aussie Shitposter"]
 };
 const profiles=["stock","unhinged"];
+// Keep only completed, visible exchanges. Never persist this tab's context.
+const recent=[];
+function excerpt(text){
+  const chars=Array.from(text.trim());
+  return chars.length>320?chars.slice(0,319).join("").trimEnd()+"…":chars.join("");
+}
+function callbackStatus(){
+  $("callbackNote").textContent=comparing()?"Comparison uses fresh prompts":
+    !$("callbacks").checked?"No callbacks to earlier replies":
+    $("memory").checked?"Last 3 saved exchanges for this model and personality":
+    recent.length+" / 3 exchanges in this tab";
+}
 let modelInfo;
 const comparing=()=>$("profile").value==="compare";
 $("profile").value="stock";
 $("persona").value="australian";
+$("callbacks").checked=true;
 $("memory").checked=false;
 function showSelection(){
   const pair=names[$("persona").value];
@@ -50,6 +63,7 @@ async function checkProfiles(){
   }catch{$("availability").textContent="Optional model unavailable. Check JARVIS and reload.";}
 }
 function clearChannel(){
+  recent.length=0;
   const audio=$("audio");
   audio.pause();
   audio.removeAttribute("src");
@@ -61,7 +75,11 @@ function clearChannel(){
   state("IDLE");
   controls();
 }
-$("profile").onchange=$("persona").onchange=()=>{
+$("memory").onchange=$("callbacks").onchange=()=>{
+  recent.length=0;
+  callbackStatus();
+};
+$("fresh").onclick=$("profile").onchange=$("persona").onchange=()=>{
   if(active)return;
   $("memory").checked=false;
   clearChannel();
@@ -69,7 +87,9 @@ $("profile").onchange=$("persona").onchange=()=>{
 showSelection();
 void checkProfiles();
 function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("profile").disabled=$("persona").disabled=busy;
-  $("boot").disabled=$("memory").disabled=busy||comparing();
+  $("boot").disabled=$("memory").disabled=$("callbacks").disabled=busy||comparing();
+  $("fresh").disabled=busy;
+  callbackStatus();
   $("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}
 function start(){if(active)return null;$("audio").pause();const turn={id:crypto.randomUUID(),profile:$("profile").value,persona:$("persona").value,controller:new AbortController(),queue:[],speaking:false,finished:false,streaming:false,speed:Number($("speed").value)};active=turn;controls();return turn;}
@@ -131,6 +151,10 @@ async function send(turn,text,boot=false){
   if(!boot&&turn.profile!=="compare")line("YOU",text);
   const request={id:turn.id,text,boot,persona:turn.persona,memory:!boot&&turn.profile!=="compare"&&$("memory").checked,
     profanity:Number($("profanity").value),sarcasm:Number($("sarcasm").value),verbosity:Number($("verbosity").value),think:$("think").checked};
+  if(!boot&&turn.profile!=="compare"&&$("callbacks").checked){
+    request.callbacks=true;
+    if(!request.memory)request.recent=recent;
+  }
   let full="",buffer="",done=false,incomplete=false;
   turn.streaming=true;
   try{
@@ -140,7 +164,15 @@ async function send(turn,text,boot=false){
     const reader=r.body.getReader(),decoder=new TextDecoder();
 function consume(raw){if(!raw.trim()||!current(turn))return;const f=parseFrame(raw);if(done)throw Error("Data after completion");if(f.type==="delta"){full+=f.text;output.textContent="JARVIS: "+full;$("log").scrollTop=$("log").scrollHeight;enqueue(turn,f.text);}else if(f.type==="incomplete"){done=true;incomplete=true;turn.incomplete=true;$("note").textContent="Incomplete response: "+f.reason+" // not saved to memory";}else if(f.type==="done"){done=true;$("note").textContent=f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");}else throw Error(f.error||"Inference cancelled");}
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
-if(!current(turn))return;if(!done)throw Error("Incomplete inference stream");turn.finished=true;if(incomplete){turn.rest="";void pump(turn);}else enqueue(turn,"",true);if(!turn.speaking&&!turn.queue.length)finish(turn);
+if(!current(turn))return;
+if(!done)throw Error("Incomplete inference stream");
+if(!incomplete&&request.callbacks&&!request.memory&&full.trim()){
+  recent.push({user:excerpt(text),assistant:excerpt(full)});
+  if(recent.length>3)recent.shift();
+  callbackStatus();
+}
+turn.finished=true;
+if(incomplete){turn.rest="";void pump(turn);}else enqueue(turn,"",true);if(!turn.speaking&&!turn.queue.length)finish(turn);
 }catch(e){fail(turn,e);}finally{turn.streaming=false;}}
 async function interrupt(){const turn=active;$("audio").pause();if(!turn){controls();$("note").textContent="Playback stopped.";return;}turn.controller.abort();turn.queue.length=0;disposeCapture(turn.capture,true);if(turn.streaming)void post("/api/cancel",{id:turn.id}).catch(()=>{});state("INTERRUPTED");$("note").textContent="Playback stopped. Active inference may take a moment to release.";finish(turn);}
 $("stopAudio").onclick=interrupt;

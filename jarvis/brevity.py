@@ -1,4 +1,6 @@
 """Soft conversational length targets; never cut a completed answer to fit."""
+from . import comedy
+
 BASELINE = (
     "One brief sentence.",
     "Concise spoken answer.",
@@ -6,13 +8,11 @@ BASELINE = (
 )
 TARGETS = (
     "Brief mode: for casual conversation aim for 5–15 words.",
-    "Conversational mode: for ordinary conversation aim for 15–35 words.",
+    "Conversational mode: for ordinary informative replies aim for 15–35 words.",
     "Detailed mode: aim for 50–150 words when an explanation is warranted.",
 )
 RULES = (
-    "Brevity is the soul of wit. For greetings, playful insults and banter, "
-    "deliver one sharp comeback and stop, even in detailed mode. "
-    "Never explain your own jokes. Omit unnecessary introductions, closing "
+    "Brevity is the soul of wit. Omit unnecessary introductions, closing "
     "remarks, repeated points and routine offers of further assistance. "
     "These word ranges are targets, not hard limits; respect explicit requests "
     "for more or less detail. For technical questions, give enough detail to be "
@@ -26,11 +26,13 @@ def validate(level,style):
     if style not in ("concise","baseline"):
         raise ValueError("Invalid brevity profile")
 
-def instruction(level,*,boot=False,style="concise"):
+def instruction(level,*,boot=False,style="concise",banter=True):
     validate(level,style)
     if style=="baseline":
         return BASELINE[level]
     text=TARGETS[level]+" "+RULES
+    if banter and not boot:
+        text+=" "+comedy.DELIVERY
     if boot:
         text+=" For an ordinary boot greeting, aim for one line of 5–15 words."
     return text

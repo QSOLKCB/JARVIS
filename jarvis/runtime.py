@@ -27,9 +27,8 @@ PERSONAS = {
     "scottish": "You are a Scottish butler with a Glaswegian sense of humour. Speak natural conversational Scottish English. "
                 "Prefer a dry observation to exaggerated phonetic spellings or stock Scottish phrases.",
     "australian": "You are a senior systems engineer from Adelaide. Speak contemporary Australian English. "
-                  "Keep casual banter under 30 words. Favour dry Australian humour and understatement. "
-                  "When joking, take the piss out of overengineering. Avoid tourist slang, repeated 'mate', "
-                  "Scottish dialect and English butler mannerisms.",
+                  "Let dry timing and understatement carry the accent. Ordinary words are fine. "
+                  "Skip stock greetings, tourist slang and phonetic spellings.",
 }
 OLLAMA = "http://127.0.0.1:11434"
 PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
@@ -116,21 +115,22 @@ def validate_text(value):
     return value.strip()
 
 PROFANITY = (
-    "Use professional language; no profanity.",
+    "Use plain language with no profanity.",
     "Only very mild exclamations.",
     "Occasional mild swearing.",
     "Natural pub-style swearing when it improves the joke.",
-    "Swear naturally in playful conversation. A well-placed fuck or bullshit beats a string of insults.",
-    "Maximum profanity: use strong uncensored words such as fuck, "
-    "fucking, bollocks, wanker and arsehole naturally in ordinary playful banter. "
-    "Aim for a witty punchline, not generic abuse. Keep serious guidance respectful.",
+    "Swear naturally when it sharpens a punchline. No quota.",
+    "Maximum profanity: strong swearing is welcome in banter. Never pad a line with abuse. "
+    "Keep serious guidance respectful.",
 )
 
-def prompt_for(profanity, persona="british"):
+def prompt_for(profanity, persona="british", *, serious=False):
     if not isinstance(persona, str) or persona not in PERSONAS:
         raise ValueError("Unsupported personality")
     if type(profanity) is not int or not 0 <= profanity <= 5:
         raise ValueError("Profanity level must be 0–5")
+    if serious:
+        return PERSONALITY.format(persona="Give clear, practical guidance without roleplay.")
     return PERSONALITY.format(persona=PERSONAS[persona]) + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
 
 def sampling_options(profanity, think, num_predict):
@@ -152,17 +152,20 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
-    from . import context, plain, brevity
+    from . import context, plain, brevity, comedy
     identity = model_identity(profile)
     observation=context.snapshot()
+    serious = comedy.urgent(text)
+    persona_prompt = prompt_for(profanity, persona, serious=serious)
+    delivery = comedy.serious_instruction(text) if serious else brevity.instruction(1)
     payload = {"model": model_name(profile), "stream": False, "think": think,
-               "messages": [{"role": "system", "content": prompt_for(profanity, persona)+"\n"+brevity.instruction(1)+"\n"+context.grounding(observation)},
+               "messages": [{"role": "system", "content": context.grounding(observation)+"\n"+persona_prompt+"\n"+delivery},
                             {"role": "user", "content": text}],
-               "options": sampling_options(profanity, think, brevity.budget(1,think))}
+               "options": sampling_options(0 if serious else profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")
-    answer = validate_answer(plain.normalize(r["message"]["content"]))
+    answer = validate_answer(plain.normalize(r["message"]["content"],banter=not serious))
     if model_identity(profile) != identity:
         raise RuntimeError("Model identity changed during inference")
     return {"answer": answer, "model": payload["model"], "persona": persona, "model_digest": identity,

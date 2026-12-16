@@ -1,6 +1,6 @@
 # Roadmap
 
-Current target: **v0.5.0 — THE PERSONALITY DISORDER** (experimental release candidate).
+Current target **v0.5.1 — THE COMEDY INVARIANT** (experimental release candidate).
 Historical milestones below are implementation milestones, not assertions that
 historical tags were published. Future versions are proposed, subject to evidence
 and owner approval.
@@ -78,11 +78,20 @@ both real models. Record the manifest digests, thinking behaviour, speech,
 emergency tone and unwanted dialect carryover. Mock tests establish routing
 and state transitions only. Preserve the existing desktop and release gates.
 
+## v0.5.1 — JARVIS-005A — THE COMEDY INVARIANT
+
+One short punchline, natural regional phrasing and callbacks to either side
+of the exchange. Keep three bounded pairs in the current tab by default.
+Saving history remains optional. Before tagging, review the
+[paired observations](GETTING_STARTED.md#the-comedy-invariant) on both
+desktop models, including changes of subject, technical questions and urgent
+requests. Keep the 005 checks and verify New chat clears the callback window.
+
 ## Proposed subsequent milestones
 
 | Version | Milestone | Scope and admission gate |
 | --- | --- | --- |
-| v0.5.x | JARVIS-005A — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
+| v0.5.x | JARVIS-005B — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
 | v0.6.0 | JARVIS-006 — THE UNSOLICITED OPINION | Opt-in local monitoring and notifications; bounded polling and clear cancellation |
 | v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
 | v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |

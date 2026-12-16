@@ -82,3 +82,6 @@ footer{border-top:1px solid var(--edge);border-bottom:0}
 .pair article+article{border-top-color:var(--amber)}
 .pair article+article h2{color:var(--amber)}
 @media(max-width:660px){.pair{grid-template-columns:1fr}}
+.channel-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#fresh{font-size:12px;padding:4px 9px}
+#callbackNote{font-size:12px;margin-left:24px}
