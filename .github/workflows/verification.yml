@@ -67,6 +67,8 @@ jobs:
           done
           curl -fsS http://127.0.0.1:11434/api/version
           ollama pull qwen3:0.6b
+          uv run --offline --no-sync python -m jarvis.comedy_probe --suite stfu
+          (cd evidence/jarvis-005b && sha256sum -c SHA256SUMS)
           uv run --offline --no-sync python -m jarvis smoke
           uv run --offline --no-sync python -m jarvis.ghost_smoke
           (cd evidence/jarvis-001 && sha256sum -c SHA256SUMS)
@@ -97,4 +99,5 @@ jobs:
             evidence/jarvis-002e/
             evidence/jarvis-004/
             evidence/jarvis-005a/
+            evidence/jarvis-005b/
           if-no-files-found: warn

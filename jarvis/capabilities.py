@@ -27,6 +27,8 @@ def registry(observation,*,memory=False):
         raise ValueError("Invalid memory state")
     states=dict(STATIC)
     states["conversation_memory"]="enabled" if memory else "disabled"
+    if observation is None:  # Unsampled capabilities remain conditional.
+        return {"schema":VERSION,"states":states}
     states["host_measurements"]="sampled" if observation.get("host") is not None else "unavailable"
     devices=observation.get("gpu",{}).get("devices",[])
     states["gpu_measurements"]="sampled" if any(
@@ -35,7 +37,7 @@ def registry(observation,*,memory=False):
     ) else "unavailable"
     return {"schema":VERSION,"states":states}
 
-def describe(observation,*,memory=False):
+def describe(observation,*,memory=False,core=True):
     return (
         "Capability contract (application facts): "
         +json.dumps(registry(observation,memory=memory),separators=(",",":"))
@@ -44,9 +46,9 @@ def describe(observation,*,memory=False):
         "Ordinary chat cannot call the separate operator-approved desktop broker; "
         "only its classical receipt confirms an operation. Never claim a launch in chat. "
         "You cannot perform physical actions, including fetching objects or cooking. "
-        "You cannot see the operator or control the renderer. The browser renders a "
-        "classical WebGL2 animation; INITIATE CORE requests a greeting. "
-        "Never claim or offer an unavailable action, even after admitting a limitation. "
+        "You cannot see the operator or control the renderer. "
+        + ("The quantum core is a classical WebGL2 visualisation. INITIATE CORE requests a greeting. " if core else "")
+        + "Never claim or offer an unavailable action, even after admitting a limitation. "
         "Joke without implying real execution. For a likely harmless typo, infer the "
         "meaning from context or ask briefly if uncertain. Correct false premises, "
         "never guess telemetry, and never invent memories or measurements."

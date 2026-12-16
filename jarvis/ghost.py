@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import urllib.request
 from contextlib import closing
-from . import runtime as rt, context, plain, brevity, comedy
+from . import runtime as rt, context, plain, brevity, comedy, dialogue
 
 HISTORY = rt.ASSETS / "conversation.sqlite3"
 REGISTRY = threading.Lock()
@@ -115,28 +115,28 @@ def cancel(key):
             event.set()
         return event is not None
 
-SARCASM = (
-    "No sarcasm. Use plain, respectful language and skip the jokes.",
-    "Gentle dry wit.",
-    "Occasional teasing.",
-    "Dry conversational sarcasm.",
-    "Sharp playful sarcasm.",
-    "Maximum sarcasm: dry, blunt and quick in harmless banter. "
-    "Use actual conversational context; never invent memories. Remain helpful and accurate.",
-)
+def turn_kind(c):
+    return dialogue.route(c["text"],boot=c["boot"],sarcasm=c["sarcasm"])
+
+
+def prompt_context(c, kind, *, style="concise", mode="user_only", observation=None):
+    return dialogue.system(c["text"], kind, persona=c["persona"], profanity=c["profanity"],
+                           sarcasm=c["sarcasm"], verbosity=c["verbosity"], style=style,
+                           memory=c["memory"] and mode!="isolated", observation=observation)
+
 
 def prompt(c,*,style="concise"):
-    if comedy.urgent(c["text"]):
-        return rt.prompt_for(0,c["persona"],serious=True)+"\n"+comedy.serious_instruction(c["text"])
-    system=rt.prompt_for(c["profanity"], c["persona"])+"\n"+SARCASM[c["sarcasm"]]
-    if c["sarcasm"] >= 4 and c["persona"] == "australian":
-        system+=" Bring the cheek of an Adelaide shitposter. Skip the obligatory slang."
-    system+="\n"+brevity.instruction(c["verbosity"],boot=c["boot"],style=style,banter=c["sarcasm"]>0)
-    if c["boot"]:
-        system+="\nGenerate an original brief greeting for interface activation. Do not claim unobserved system checks."
-    return system
+    return prompt_context(c,turn_kind(c),style=style)[0]
 
-def conditioning(path=None, mode="user_only", bucket=DEFAULT_SCOPE, *, callbacks=False):
+
+def callback_quotes(pairs, kind):
+    # Leave diagnostic exchanges in history, out of a new joke's setup.
+    if kind=="banter":
+        pairs=[p for p in pairs if dialogue.route(p["user"]) not in ("telemetry","capabilities")]
+    return comedy.reference(pairs)
+
+
+def conditioning(path=None, mode="user_only", bucket=DEFAULT_SCOPE, *, callbacks=False, kind=None):
     """Do not replay generated assistant style as model exemplars by default."""
     if mode not in ("isolated","user_only","paired"):
         raise ValueError("Invalid history mode")
@@ -151,8 +151,8 @@ def conditioning(path=None, mode="user_only", bucket=DEFAULT_SCOPE, *, callbacks
         if callbacks:
             pairs=conn.execute("SELECT user,assistant FROM turns WHERE scope=? ORDER BY id DESC LIMIT ?",
                                (bucket,comedy.MAX_TURNS)).fetchall()
-            return comedy.reference([{"user":comedy.excerpt(u),"assistant":comedy.excerpt(a)}
-                                     for u,a in reversed(pairs)])
+            return callback_quotes([{"user":comedy.excerpt(u),"assistant":comedy.excerpt(a)}
+                                     for u,a in reversed(pairs)],kind)
         rows=conn.execute("SELECT user FROM turns WHERE scope=? ORDER BY id DESC LIMIT 3",(bucket,)).fetchall()
     # Budget the actual user-only context, not the discarded assistant replies.
     users=[]
@@ -171,16 +171,16 @@ def token_budget(c,*,style="concise"):
     return brevity.budget(c["verbosity"],c["think"],style=style)
 
 def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None,compare_models=False):
-    observation=context.snapshot() if observation is None else observation
-    serious=comedy.urgent(c["text"])
-    grounding=context.grounding(observation,memory=c["memory"] and mode!="isolated")
-    messages=[{"role":"system","content":grounding+"\n"+prompt(c,style=style)}]
+    kind=turn_kind(c)
+    serious=kind=="urgent"
+    system,observation=prompt_context(c,kind,style=style,mode=mode,observation=observation)
+    messages=[{"role":"system","content":system}]
     if not serious:
         if c["memory"]:
-            messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"])
+            messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"],kind=kind)
         elif c["callbacks"] and mode!="isolated":
-            messages+=comedy.reference(c["recent"])
-    messages.append({"role":"user","content":c["text"]})
+            messages+=callback_quotes(c["recent"],kind)
+    messages.append(dialogue.user_message(c["text"],kind))
     options=rt.sampling_options(0 if serious else c["profanity"],c["think"],token_budget(c,style=style))
     if compare_models:
         options["top_k"]=20
@@ -194,13 +194,14 @@ def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed
 def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,persist=True,style="concise",seed=None,compare_models=False):
     identity=rt.model_identity(c["profile"])
     payload,observation=prepare(c,path,mode,observation,style=style,seed=seed,compare_models=compare_models)
+    kind=turn_kind(c)
     if trace is not None:
-        trace.update(payload=payload,observation=observation,model_digest=identity,raw_answer="")
+        trace.update(route=kind,payload=payload,observation=observation,model_digest=identity,raw_answer="")
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),
                                headers={"Content-Type":"application/json"})
     answer=""
     raw_count=0
-    banter=style=="concise" and c["sarcasm"]>0 and not c["boot"] and not comedy.urgent(c["text"])
+    banter=style=="concise" and kind=="banter"
     normalizer=plain.PlainStream(banter=banter)
     terminal=None
     limit_reason=None
@@ -261,7 +262,7 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
     if limit_reason:
         if trace is not None:
             trace["disposition"]="INCOMPLETE"
-        yield {"type":"incomplete","reason":limit_reason,"memory_saved":False,
+        yield {"type":"incomplete","route":kind,"reason":limit_reason,"memory_saved":False,
                "model":payload["model"],"persona":c["persona"],"profile":c["profile"],"model_digest":identity}
         return
     answer=rt.validate_answer(answer)
@@ -274,14 +275,14 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
             save(c["text"],answer,path,scope(c))
     if trace is not None:
         trace["disposition"]="COMPLETE"
-    yield {"type":"done","model":payload["model"],"persona":c["persona"],"profile":c["profile"],"model_digest":identity,"tokens_per_second":rate,"words":brevity.word_count(answer),"memory_saved":c["memory"] and persist}
+    yield {"type":"done","route":kind,"model":payload["model"],"persona":c["persona"],"profile":c["profile"],"model_digest":identity,"tokens_per_second":rate,"words":brevity.word_count(answer),"memory_saved":c["memory"] and persist}
 
 def compare(c, event):
     """One inference slot, two fresh contexts and the same measurements."""
     if c["boot"] or c["memory"] or c["callbacks"]:
         raise ValueError("Comparison requires a fresh, unsaved prompt")
     rt.model_identity("unhinged")
-    observation = context.snapshot()
+    observation = context.snapshot() if turn_kind(c)=="telemetry" else None
     results = []
     for profile in ("stock", "unhinged"):
         if event.is_set():

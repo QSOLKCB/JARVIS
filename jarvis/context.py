@@ -20,8 +20,11 @@ def snapshot():
                               "omitted_devices":max(0,len(measured["devices"])-4)}}
 
 def grounding(observation,*,memory=False):
-    return capabilities.describe(observation,memory=memory) + (
-        "\nRead-only sample taken before inference, not a live sensor feed. "
+    return capabilities.describe(observation,memory=memory) + "\n" + measurements(observation)
+
+def measurements(observation):
+    return (
+        "Read-only sample taken before inference, not a live sensor feed. "
         "Null means unavailable. Use only these values if asked; identify the sample time. "
         "Do not guess missing values. Measurements JSON: "
         +json.dumps(observation,separators=(",",":"),allow_nan=False))

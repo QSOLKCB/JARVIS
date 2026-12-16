@@ -14,24 +14,45 @@ DELIVERY = (
     "Never explain your own jokes. Deliver one sharp comeback and stop."
 )
 
+# A sarcastic offer of silence is a retort, even when it mentions a cup.
+QUIET = re.compile(r"\b(?:s\.?t\.?f\.?u|shut (?:the (?:fuck|hell|heck) )?up)\b", re.I)
+QUIET_CUE = (
+    "The speaker just told you to be quiet. Respond to the put-down with one fresh, "
+    "deadpan parting shot about your own verbosity. No literal drink, repeated offer, "
+    "echo or question. End immediately."
+)
+
+
 # Extra tone protection for explicit danger cues, not a medical classifier.
 URGENT = re.compile(
     r"\b(?:emergency|immediate danger|unresponsive|unconscious|not breathing|"
     r"can(?:not|['’]t) breathe|severe bleeding|bleeding (?:won['’]t|will not) stop|"
-    r"choking|overdose|heart attack|seriously injured|house is on fire)\b", re.I
+    r"choking|overdose|heart attack|seriously injured|serious bleeding|bleeding badly)\b", re.I
 )
 
+HOUSE_FIRE = re.compile(r"\b(?:house fire|(?:house|flat|apartment|home|building) (?:is )?on fire)\b", re.I)
+
+
 def urgent(text):
-    return bool(URGENT.search(text))
+    return bool(URGENT.search(text) or HOUSE_FIRE.search(text))
 
 
 def serious_instruction(text):
     guidance = ("Use plain, serious language. No humour or roleplay. For immediate danger, "
                 "put contacting local emergency services first. Never claim to make the call. "
                 "Do not guess a phone number or the location.")
+    # SA Metropolitan Fire Service, "In an Emergency Phone 000".
+    if HOUSE_FIRE.search(text):
+        guidance = ("Serious emergency. No humour or roleplay. Prioritise immediate evacuation if safe. "
+                    "Stay outside. Call local emergency services from safety immediately. "
+                    "Never suggest fighting the fire or re-entering. Do not assume a location or number. "
+                    "Never claim to make the call.")
     # https://www.triplezero.gov.au/ — never assume the operator is in Australia.
     if re.search(r"\bAustralia\b", text, re.I):
         guidance += " If the incident is in Australia, the emergency number is 000 (Triple Zero)."
+    if re.search(r"\b(?:bleeding|blood loss)\b", text, re.I):
+        guidance += (" When serious bleeding is described, recommend firm direct pressure and "
+                     "immediate emergency assistance for severe uncontrolled bleeding. Do not delay for a timer.")
     return guidance
 
 
@@ -46,9 +67,28 @@ ADDENDA = (
 )
 
 
+# Unlike explanation labels, an offer to help can introduce substantive text.
+# Hold only a possible closing sentence and drop it only at end of stream.
+SIGNOFFS = (
+    "how can i help you?", "how can i assist you?", "how may i assist you?",
+    "is there anything else i can help you with?", "what else can i help you with?",
+    "let me know if you need anything else.", "let me know if you need anything else!",
+    "what's on your mind?", "let me know if there's something else i can assist with!",
+    "let me know when you're ready!", "let me know when you're ready.",
+    "let me know if i can help with anything else.", "what's really on your mind?",
+)
+SIGNOFFS += tuple("but seriously, "+s for s in SIGNOFFS)
+
+
 def addendum(text, final):
     # None means wait for another chunk before sending possible labels to TTS.
     prefix = text[:64].lstrip("(*_# ").casefold().replace("’", "'")
+    if len(text) <= 96:
+        possible = text.casefold().replace("’", "'").rstrip()
+        if possible in SIGNOFFS:
+            return True if final else None
+        if not final and any(s.startswith(possible) for s in SIGNOFFS):
+            return None
     if prefix.startswith(ADDENDA):
         return True
     if not final and len(text)<64 and any(label.startswith(prefix) for label in ADDENDA):

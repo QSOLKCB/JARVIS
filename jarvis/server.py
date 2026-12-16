@@ -103,13 +103,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.js(409, {"error":"Inference busy"})
                 try:
                     if compare:
-                        return self.js(200, ghost.compare(config, event))
-                    result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False),
-                                     profile=obj.get("profile","stock"), persona=obj.get("persona","british"))
-                    result.pop("prompt")
-                    return self.js(200, result)
+                        result = ghost.compare(config, event)
+                    else:
+                        result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False),
+                                         profile=obj.get("profile","stock"), persona=obj.get("persona","british"),
+                                         sarcasm=obj.get("sarcasm",3))
+                        result.pop("prompt")
                 finally:
                     ghost.release(key)
+                # A client may immediately submit the next turn after receiving the body.
+                return self.js(200, result)
             if not voice_lock.acquire(blocking=False):
                 return self.js(409, {"error":"Voice busy; retry after current sentence"})
             try:
