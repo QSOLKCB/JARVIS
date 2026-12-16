@@ -273,7 +273,9 @@ only after the busy message clears. This is not hard process preemption.
 With sarcasm above zero, try a sarcastic offer of tea, then a sweary
 debugging question. Look for **Banter** followed by **Technical** in the
 status line. A “cup of STFU” gives the model a cue to take a last dig
-at its own verbosity. **Interrupt** still stops playback. This needs no new switch.
+at its own verbosity. Only the inference request gets the extra delivery
+direction. History keeps your original words. **Interrupt** still stops
+playback. This needs no new switch.
 
 Only the latest message selects the route. Local wording rules can miss
 an indirect request or misread a joke. **Telemetry** adds a timestamped

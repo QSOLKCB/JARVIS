@@ -86,6 +86,28 @@ class DialogueTests(unittest.TestCase):
         self.assertNotIn("kettle",str(payload))
         self.assertEqual(user["content"],c["text"])
 
+    def test_parting_shot_direction_never_reaches_chat_history_or_serious_turns(self):
+        text="How about a nice cup of STFU?"
+        with tempfile.TemporaryDirectory() as tmp, patch.object(rt,"model_identity",return_value="digest"), \
+             patch.object(rt.OPENER,"open",side_effect=response), patch.object(rt,"api",return_value={"message":{"content":RAW}}):
+            path=Path(tmp)/"history"
+            trace={}
+            c=turn(text,memory=True)
+            list(ghost.stream(c,threading.Event(),path,trace=trace))
+            last=trace["payload"]["messages"][-1]
+            self.assertEqual(last,rt.chat(text)["prompt"]["messages"][-1])
+            self.assertIn("Roast yourself",last["content"])
+            self.assertEqual(ghost.history(path,ghost.scope(c))[0]["content"],text)
+            self.assertEqual(rt.chat(text,sarcasm=0)["prompt"]["messages"][-1]["content"],text)
+            self.assertEqual(rt.chat("Explain STFU")["prompt"]["messages"][-1]["content"],"Explain STFU")
+
+    def test_gpu_temperature_distinguishes_zero_and_missing_values(self):
+        c=turn("How hot is my GPU?")
+        for values,missing in (([],True),([None],True),([None,0],False),([55],False)):
+            sample={"gpu":{"devices":[{"temperature_c":v} for v in values]}}
+            payload,_=ghost.prepare(c,observation=sample)
+            self.assertEqual("GPU temperature is unavailable" in payload["messages"][0]["content"],missing)
+
     def test_only_requested_facts_reach_system_prompt(self):
         sample={"captured_at_utc":"sample-marker", "host":None}
         with patch.object(context,"snapshot",side_effect=AssertionError):

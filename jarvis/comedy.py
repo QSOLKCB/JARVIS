@@ -73,6 +73,7 @@ SIGNOFFS = (
     "how can i help you?", "how can i assist you?", "how may i assist you?",
     "is there anything else i can help you with?", "what else can i help you with?",
     "let me know if you need anything else.", "let me know if you need anything else!",
+    "what's on your mind?", "let me know if there's something else i can assist with!",
     "let me know when you're ready!", "let me know when you're ready.",
     "let me know if i can help with anything else.", "what's really on your mind?",
 )

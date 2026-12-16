@@ -180,7 +180,7 @@ def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed
             messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"],kind=kind)
         elif c["callbacks"] and mode!="isolated":
             messages+=callback_quotes(c["recent"],kind)
-    messages.append({"role":"user","content":c["text"]})
+    messages.append(dialogue.user_message(c["text"],kind))
     options=rt.sampling_options(0 if serious else c["profanity"],c["think"],token_budget(c,style=style))
     if compare_models:
         options["top_k"]=20

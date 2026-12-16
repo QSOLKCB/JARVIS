@@ -74,6 +74,13 @@ def route(text, *, boot=False, sarcasm=3):
     return "banter" if sarcasm else "direct"
 
 
+def user_message(text, kind):
+    """Keep the original turn intact in history. Frame a heckle only for generation."""
+    if kind == "banter" and comedy.QUIET.search(text):
+        text += "\n\n[Delivery direction] You've been heckled for talking too much. Roast yourself in five words. Stop."
+    return {"role":"user", "content":text}
+
+
 def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
            observation=None, style="concise"):
     """Return the system prompt and just the sample actually supplied to Ollama."""
@@ -84,6 +91,9 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
     if kind == "telemetry":
         sample = context.snapshot() if observation is None else observation
         parts.append(context.measurements(sample))
+        if re.search(r"\b(?:gpu|graphics card)\b",text,re.I) and re.search(r"\b(?:temps?|temperatures?|hot)\b",text,re.I):
+            if not any(device.get("temperature_c") is not None for device in sample.get("gpu",{}).get("devices",[])):
+                parts.append("GPU temperature is unavailable. Report that limitation. Give no estimate or numeric temperature.")
         if TASK.search(text.casefold()):
             parts.append("Use the sample for the reading and answer the technical question too.")
     elif kind == "capabilities":
@@ -100,8 +110,6 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
         parts.append(comedy.DELIVERY if style == "concise" else brevity.instruction(verbosity, style=style))
         if comedy.QUIET.search(text):
             parts.append(comedy.QUIET_CUE)
-        elif sarcasm >= 4:
-            parts.append("Roast the absurdity in the latest line. Invent a new comparison. Reply with the punchline alone.")
     else:
         if not sarcasm or kind == "technical":
             parts.append(SARCASM[0])

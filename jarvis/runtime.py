@@ -164,7 +164,7 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british", 
                                 sarcasm=sarcasm,verbosity=1)
     payload = {"model": model_name(profile), "stream": False, "think": think,
                "messages": [{"role": "system", "content": system},
-                            {"role": "user", "content": text}],
+                            dialogue.user_message(text,kind)],
                "options": sampling_options(0 if kind=='urgent' else profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
