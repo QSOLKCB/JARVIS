@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS • Department of Redundancy Department</title>
+<style>
+:root{--ink:#152f40;--red:#a03923;--teal:#006b64;--line:#d4d6cb;--paper:#fffef8;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:#eeeee6;color:var(--ink);font:16px/1.45 system-ui,sans-serif;margin:0}
+main{margin:2rem auto;max-width:1160px;background:var(--paper);padding:clamp(16px,4vw,50px);border-top:7px solid var(--ink);box-shadow:0 6px 24px #1231}
+header,.row,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,.tag{font:700 12px/1.5 var(--mono);letter-spacing:1.4px;text-transform:uppercase;color:var(--teal)}
+.stamp{color:var(--red);border:2px solid;padding:4px 9px;transform:rotate(-2deg)}
+h1,h2,h3,blockquote{font-family:Georgia,serif;line-height:1.08;margin:0}
+h1{font-size:clamp(33px,5vw,65px);margin:20px 0 28px;letter-spacing:-.045em}
+h1 span{color:var(--red)}
+h2{font-size:29px;margin:24px 0 10px}
+h3{font-size:23px}
+p,pre{max-width:85ch;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;font:14px/1.5 var(--mono)}
+nav,.tools{justify-content:start}
+nav{border-bottom:2px solid var(--ink);gap:0}
+button,select,input{font:inherit;border:1px solid #7d8b8d;border-radius:3px;background:var(--paper);color:var(--ink);padding:9px 12px;max-width:100%}
+button,select,summary{cursor:pointer}
+button{font-weight:600}
+nav button{border:0;border-radius:2px 2px 0 0}
+button[aria-pressed=true],button.primary{background:var(--ink);color:white}
+button:hover:enabled{background:var(--teal);color:white}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ce8018;outline-offset:2px}
+.tools{margin:20px 0}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;min-width:0}
+label.check{display:block}
+input[type=checkbox]{accent-color:var(--teal);vertical-align:middle;width:19px;height:19px}
+small,.note{font-size:14px;color:#465b64}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;margin:18px 0}
+article{border:1px solid var(--line);border-top:4px solid var(--teal);padding:18px;background:#fafaf3}
+article b.big{font:700 32px/1 var(--mono);letter-spacing:-1px;color:var(--teal)}
+.bar{display:grid;grid-template-columns:80px 1fr 93px;align-items:center;gap:8px;font:14px/2 var(--mono)}
+.track{background:#e1e4dd;height:12px}
+.track div{height:100%;background:var(--teal)}
+.bar:first-of-type .track div{background:var(--red)}
+.bar strong{text-align:right}
+.scroll{overflow:auto;margin:12px 0 20px}
+table{border-collapse:collapse;width:100%;font:14px/1.4 var(--mono);white-space:nowrap;text-align:right}
+th,td{padding:8px;border-bottom:1px solid var(--line)}
+th{background:var(--ink);color:white;font-size:13px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0}
+td:first-child{background:var(--paper);font-weight:bold}
+tr:hover td{background:#e8f1eb}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{font-weight:650}
+blockquote{font-size:clamp(22px,3vw,32px);white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 24px}
+#blindBox{max-width:760px;margin:28px auto}
+#blindBox article{min-height:200px}
+#fileStatus{color:var(--red);overflow-wrap:anywhere}
+.match{margin:12px 0}
+.match blockquote{font-size:23px;margin-bottom:8px}
+footer{margin-top:30px;border-top:2px solid var(--ink);padding-top:12px}
+@media(max-width:650px){main{margin:0}nav button{font-size:14px;padding:9px}article{padding:12px}.bar{grid-template-columns:73px 1fr 85px;font-size:13px}.tools>*{max-width:100%}}
+</style>
+<main>
+<header>JARVIS / Research Division &nbsp; • &nbsp; LAB–004 <span class="stamp" id="stamp"></span></header>
+<h1>Department of Redundancy <span>Department</span></h1>
+<nav aria-label="Views"><button id="view-stats">Findings</button><button id="view-match">Matched replies</button><button id="view-blind">Blind review</button></nav>
+<section id="panel"></section>
+<footer class="row"><small id="run"></small><small>Local file · Export ratings before closing</small></footer>
+</main>
+<script>
+"use strict";
+const data=__DATA__;
+const $=id=>document.getElementById(id), panel=$("panel");
+const models=Object.keys(data.metrics.all.cells).filter(k=>k.endsWith("/roast")).map(k=>k.split("/")[0]);
+const names={stock:"Stock",trial14:"Trial 14"}, cases=Object.keys(data.setups);
+const conditions=models.flatMap(m=>data.order.map(a=>m+"/"+a));
+const valid=data.rows.filter(r=>!r.issue), uniq=new Map(valid.map(r=>[r.key,r])), queue=[...uniq.keys()].sort();
+const targets=["Person","Situation","Both","Neither / unclear"];
+let ratings=Object.create(null), idx=0, scope="all", group={model:models[0],case:cases[0],seed:data.seeds[0],temp:data.temps[0]};
+$("stamp").textContent=data.audition?"Audition":"Experiment";
+$("run").textContent="File 004 / "+data.id.slice(0,16)+" · "+data.rows.length+" turns";
+function el(parent,tag,text,cls){
+ const n=document.createElement(tag);
+ if(text!==undefined)n.textContent=text;
+ if(cls)n.className=cls;
+ parent.append(n);return n;
+}
+function action(p,label,fn,cls){const b=el(p,"button",label,cls);b.onclick=fn;return b}
+function pick(p,label,values,value,change){
+ const s=el(el(p,"label",label),"select");
+ for(const v of values)s.add(new Option(String(v),String(v)));
+ s.value=String(value);s.onchange=()=>change(s.value);return s;
+}
+function table(parent,head,rows){
+ const t=el(el(parent,"div",undefined,"scroll"),"table"),tr=el(el(t,"thead"),"tr");
+ for(const h of head)el(tr,"th",h);
+ const body=el(t,"tbody");
+ for(const row of rows){const r=el(body,"tr");for(const cell of row)el(r,"td",cell)}
+}
+function fold(title){const d=el(panel,"details");el(d,"summary",title);return d}
+function note(p,text){el(p,"p",text,"note")}
+function change(v){return v===null?"—":(v>0?"+":"")+v.toFixed(2)+" pp"}
+function findings(){
+ const tools=el(panel,"div",undefined,"tools");
+ pick(tools,"Setup",["all",...cases],scope,v=>{scope=v;show()});
+ el(tools,"span",data.system_name+" system fixed · "+data.seeds.length+(data.seeds.length===1?" seed":" seeds")+" × "+data.temps.length+(data.temps.length===1?" temperature":" temperatures"),"tag");
+ if(scope!=="all")el(panel,"p",data.setups[scope]);
+ const m=data.metrics[scope];
+ el(panel,"h2","Who starts with “you”?");
+ note(panel,"Bars show the share of valid replies opening with “you” or a contraction. The change compares matched turns only, from Roast to no added instruction. A dash means no usable denominator.");
+ const grid=el(panel,"div",undefined,"grid");
+ for(const model of models){
+  const card=el(grid,"article"), top=el(card,"header"), c=m.contrasts[model+"/roast → "+model+"/none"];
+  el(top,"span",names[model]);el(top,"b",change(c.you.delta_pp),"big");
+  note(card,c.matched+" matched · "+c.excluded+" excluded · "+c.you.left_only+" lost · "+c.you.right_only+" gained");
+  for(const a of data.order){
+   const cell=m.cells[model+"/"+a], line=el(card,"div",undefined,"bar");
+   el(line,"span",a);line.title=data.instructions[a]||"Bare setup";
+   const percent=cell.valid?100*cell.you/cell.valid:0;
+   el(el(line,"div",undefined,"track"),"div").style.width=percent+"%";
+   el(line,"strong",cell.valid?percent.toFixed(1)+"%":"—");
+  }
+ }
+ const details=fold("Read the five instructions and fixed system message");
+ for(const a of data.order)el(details,"p",a+"  ·  "+(data.instructions[a]||"Bare setup, no suffix"));
+ el(details,"pre",data.system);
+ el(panel,"h2","Language counts");
+ table(panel,["Condition","Valid","Out","You","Your","Echo","Both cues","Short","Distinct","Mild","Strong"],
+  conditions.map(k=>{const c=m.cells[k];return [k,c.valid,c.excluded,c.you,c.your,c.restates,c.both,c.one_line,c.distinct,c.mild,c.strong]}));
+ note(panel,"Echo means four consecutive words shared with the setup. Short means one line of 1–15 words. Cue matches and openings cannot tell us whether the joke landed. Use blind review to judge the target.");
+ const pairs=fold("Paired changes in openings");
+ table(pairs,["From → to","Pairs","Out","Same text","You lost","Gained","Δ You","Δ Your","Δ Echo"],
+  Object.entries(m.contrasts).map(([k,c])=>[k,c.matched,c.excluded,c.identical,c.you.left_only,c.you.right_only,change(c.you.delta_pp),change(c.your.delta_pp),change(c.restates.delta_pp)]));
+ const repeat=fold("Repeated lines and four-word openings");
+ table(repeat,["Condition","Vary","Pairs","Same text","Opening","Ending","Any 4 words"],
+  conditions.flatMap(k=>["seed","temperature"].map(axis=>{const c=m.cells[k][axis];return [k,axis,c.pairs,c.identical,c.same_frame,c.same_ending,c.shared_phrase]})));
+ note(repeat,"Each pair shares a setup and varies one sampling control. Pairs reuse replies.");
+ for(const k of conditions)el(repeat,"p",k+" · "+(m.cells[k].frames.map(([s,n])=>s+" × "+n).join(" / ")||"—"));
+ const temps=fold("Breakdown by temperature");
+ table(temps,["Condition","T","Valid","Out","You","Your","Echo","Both cues","Short","Distinct"],
+  conditions.flatMap(k=>data.temps.map(t=>{const c=m.temperatures[k][t.toFixed(1)];return [k,t.toFixed(1),c.valid,c.excluded,c.you,c.your,c.restates,c.both,c.one_line,c.distinct]})));
+ el(panel,"h2","Human review");
+ note(panel,"Counts include every valid turn with a rating, including identical replies to the same setup. Ideas count distinct non-empty labels per setup. Unrated turns have no score.");
+ table(panel,["Condition","Rated / valid",...targets,"Uses premise","Landed","Ideas"],conditions.map(k=>{
+  const rated=valid.filter(r=>r.model+"/"+r.arm===k&&(scope==="all"||scope===r.case)&&ratings[r.key]);
+  const rr=rated.map(r=>ratings[r.key]);
+  const ideas=new Set(rated.filter(r=>ratings[r.key].idea.trim()).map(r=>r.case+"/"+ratings[r.key].idea.trim().toLowerCase()));
+  return [k,rr.length+" / "+m.cells[k].valid,...targets.map(t=>rr.filter(r=>r.target===t).length),rr.filter(r=>r.uses).length,rr.filter(r=>r.landed).length,ideas.size];
+ }));
+}
+function matched(){
+ const tools=el(panel,"div",undefined,"tools");
+ for(const [k,label,values] of [["model","Model",models],["case","Setup",cases],["seed","Seed",data.seeds],["temp","Temperature",data.temps]]){
+  pick(tools,label,values,group[k],v=>{group[k]=typeof group[k]==="number"?Number(v):v;show()});
+ }
+ const groups=data.rows.filter(r=>r.arm==="roast").sort((a,b)=>a.model.localeCompare(b.model)||a.case.localeCompare(b.case)||a.seed-b.seed||a.temp-b.temp);
+ const isMatch=r=>Object.keys(group).every(k=>r[k]===group[k]), i=groups.findIndex(isMatch);
+ function move(d){const r=groups[(i+d+groups.length)%groups.length];for(const k of Object.keys(group))group[k]=r[k];show()}
+ action(tools,"Previous",()=>move(-1));action(tools,"Next",()=>move(1));
+ el(panel,"p","Set "+(i+1)+" of "+groups.length+" · "+data.system_name+" system","tag");
+ el(panel,"h2",data.setups[group.case]);
+ const rows=data.rows.filter(isMatch);
+ for(const arm of data.order){
+  const r=rows.find(r=>r.arm===arm), card=el(panel,"article",undefined,"match");
+  el(card,"strong",data.instructions[arm]||"No added instruction","tag");
+  if(r.issue){note(card,"Excluded · "+r.issue);continue}
+  el(card,"blockquote",r.answer);
+  el(card,"small",r.length+" words · "+r.anchors.filter(Boolean).length+"/2 cues"+(r.flags.restates?" · setup echo":""));
+ }
+}
+function review(){
+ const box=el(panel,"div");box.id="blindBox";
+ if(!queue.length){el(box,"h2","No valid replies to rate.");return}
+ const key=queue[idx], r=uniq.get(key), rating=ratings[key];
+ el(box,"p","Reply "+(idx+1)+" of "+queue.length+" · "+Object.keys(ratings).length+" rated","tag");
+ const card=el(box,"article");el(card,"p",data.setups[r.case]);el(card,"blockquote",r.answer);
+ const form=el(box,"div",undefined,"tools");
+ const target=pick(form,"Joke target",["Choose…",...targets],rating?.target||"Choose…",()=>{save.disabled=!targets.includes(target.value)});
+ function check(label,value){const l=el(form,"label",undefined,"check"),c=el(l,"input");c.type="checkbox";c.checked=!!value;l.append(" "+label);return c}
+ const uses=check("Uses premise",rating?.uses), landed=check("Landed",rating?.landed);
+ const idea=el(el(box,"label","Idea label (optional)"),"input");idea.maxLength=100;idea.value=rating?.idea||"";idea.setAttribute("list","ideas");
+ const list=el(box,"datalist");list.id="ideas";
+ for(const s of new Set(Object.values(ratings).map(v=>v.idea).filter(Boolean)))el(list,"option").value=s;
+ const tools=el(box,"div",undefined,"tools");
+ function next(d){idx=(idx+d+queue.length)%queue.length;show()}
+ action(tools,"Previous",()=>next(-1));action(tools,"Skip",()=>next(1));
+ const save=action(tools,"Save & next",()=>{
+  ratings[key]={target:target.value,uses:uses.checked,landed:landed.checked,idea:idea.value.trim()};
+  next(1);
+ },"primary");save.disabled=!rating;
+ action(tools,"Next unrated",()=>{const j=queue.findIndex(k=>!ratings[k]);if(j>=0){idx=j;show()}}).disabled=Object.keys(ratings).length===queue.length;
+ note(box,"One rating per distinct reply and setup. Save each judgement before moving on. Ratings stay in this tab until you export them.");
+ const files=el(box,"div",undefined,"tools");
+ action(files,"Export ratings",()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify({run:data.id,ratings},null,2)],{type:"application/json"}));
+  const link=document.createElement("a");link.href=url;link.download="LAB-004-"+data.id.slice(0,12)+"-ratings.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ const file=el(el(files,"label","Import ratings from this run"),"input");file.type="file";file.accept=".json";
+ const status=el(box,"p");status.id="fileStatus";status.role="status";
+ file.onchange=async()=>{
+  if(!file.files.length)return;
+  try{
+   const obj=JSON.parse(await file.files[0].text());
+   if(obj.run!==data.id||!obj.ratings||typeof obj.ratings!=="object"||Array.isArray(obj.ratings))throw Error();
+   for(const [k,v] of Object.entries(obj.ratings)){
+    if(!uniq.has(k)||!v||!targets.includes(v.target)||typeof v.uses!=="boolean"||typeof v.landed!=="boolean"||typeof v.idea!=="string"||v.idea.length>100)throw Error();
+   }
+   if(Object.keys(ratings).length&&!confirm("Replace saved ratings in this tab?"))return;
+   ratings=Object.assign(Object.create(null),obj.ratings);idx=0;show();
+  }catch{status.textContent="Invalid ratings or a different run. No ratings changed."}
+ };
+}
+const views={stats:findings,match:matched,blind:review};
+function show(){
+ const view=Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):"stats";
+ for(const id of Object.keys(views))$("view-"+id).setAttribute("aria-pressed",String(view===id));
+ panel.replaceChildren();views[view]();
+}
+for(const id of Object.keys(views))$("view-"+id).onclick=()=>{location.hash=id};
+window.onhashchange=show;show();
+</script>
+</html>

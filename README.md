@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-004 — The Department of Redundancy Department
+
+Does “Roast me in one line” keep making JARVIS start with “You”?
+Hear five takes on each of three setups with the same system prompt.
+Run the stock audition from the repository root with local Qwen3 8B installed.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab004 --audition
+```
+
+[Compare the instructions, including the bare setup, and judge the jokes blind](docs/LAB-004.md).
+The study uses fresh local turns and leaves desktop chat unchanged.
+
 ## JARVIS-LAB-003 — The Bloody Sermon
 
 Audition an Australian satirist with three fresh setups and a straight face.
