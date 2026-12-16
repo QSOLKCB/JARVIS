@@ -39,22 +39,36 @@ SARCASM = (
 )
 
 
+# Keep "CPU and GPU usage" together, split "check CPU usage and explain ...".
+CLAUSE = re.compile(
+    r"[?!.;\n]+|(?:,\s*|\s+(?:and|then|also)\s+)"
+    r"(?=(?:can you |could you |please )?(?:explain|why|how|what|show|check|report|give me|tell me|debug)\b)"
+)
+
+
+def metric_mentioned(line):
+    return METRICS.search(line) or MEMORY.search(line) or (HARDWARE.search(line) and READING.search(line))
+
+
+def wants_reading(clause):
+    if TASK.search(clause) or not metric_mentioned(clause):
+        return False
+    shorthand = len(clause.split()) <= 5 and not clause.startswith(("what is ", "what's ", "why ", "how does "))
+    return LIVE.search(clause) or QUERY.search(clause) or shorthand or clause.startswith(("how much ", "how hot "))
+
+
 def route(text, *, boot=False, sarcasm=3):
     if comedy.urgent(text):
         return "urgent"
     if boot:
         return "greeting"
-    line = " ".join(text.casefold().replace("’", "'").split())
-    metric = METRICS.search(line) or MEMORY.search(line) or (HARDWARE.search(line) and READING.search(line))
-    task = TASK.search(line)
-    # Avoid attaching local readings to explanations or setup instructions.
-    shorthand = len(line.split()) <= 5 and not line.startswith(("what is ", "what's ", "why ", "how does "))
-    if metric and not task and (LIVE.search(line) or QUERY.search(line) or shorthand
-                                or line.startswith(("how much ", "how hot "))):
+    line = text.casefold().replace("’", "'")
+    if any(wants_reading(" ".join(part.split())) for part in CLAUSE.split(line)):
         return "telemetry"
+    line = " ".join(line.split())
     if CORE.search(line) or CAPABILITY.search(line):
         return "capabilities"
-    if task or metric:
+    if TASK.search(line) or metric_mentioned(line):
         return "technical"
     return "banter" if sarcasm else "direct"
 
@@ -69,6 +83,8 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
     if kind == "telemetry":
         sample = context.snapshot() if observation is None else observation
         parts.append(context.measurements(sample))
+        if TASK.search(text.casefold()):
+            parts.append("Use the sample for the reading and answer the technical question too.")
     elif kind == "capabilities":
         parts.append(capabilities.describe(None, memory=memory, core=bool(CORE.search(text.casefold()))))
     if kind == "banter":

@@ -45,6 +45,31 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(dialogue.route("Hello", boot=True),"greeting")
         self.assertEqual(dialogue.route("Bollocks", sarcasm=0),"direct")
 
+    @patch.object(rt,"model_identity",return_value="digest")
+    @patch.object(rt.OPENER,"open",side_effect=response)
+    @patch.object(rt,"api",return_value={"message":{"content":RAW}})
+    def test_mixed_live_request_and_explanation(self,*mocks):
+        sample={"captured_at_utc":"mixed-marker", "host":None}
+        for text in ("What's my current GPU temperature? Explain whether it's too hot.",
+                     "Check CPU and GPU usage and explain the readings.",
+                     "Explain thermal throttling, then show my current GPU temperature.",
+                     "Explain the difference between RAM and VRAM. How much RAM is available?"):
+            with self.subTest(text=text), patch.object(context,"snapshot",return_value=sample) as snap:
+                trace={}
+                frames=list(ghost.stream(turn(text),threading.Event(),trace=trace))
+                single=rt.chat(text)
+                self.assertEqual(snap.call_count,2)
+                self.assertEqual(frames[-1]["route"],"telemetry")
+                self.assertEqual(single["route"],"telemetry")
+                for payload in (trace["payload"],single["prompt"]):
+                    self.assertIn("mixed-marker",payload["messages"][0]["content"])
+                    self.assertNotIn(comedy.DELIVERY,str(payload))
+        with patch.object(context,"snapshot",side_effect=AssertionError):
+            for text in ("Explain how to check my current GPU temperature.",
+                         "How do I read CPU and GPU usage? Explain the units.",
+                         "Explain CPU load. How do I read it?"):
+                self.assertEqual(rt.chat(text)["route"],"technical")
+
     def test_only_requested_facts_reach_system_prompt(self):
         sample={"captured_at_utc":"sample-marker", "host":None}
         with patch.object(context,"snapshot",side_effect=AssertionError):
