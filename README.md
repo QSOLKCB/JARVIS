@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-005 — The Ministry of Originality
+
+Can JARVIS invent a punchline without borrowing one from the prompt?
+Audition eight approaches on three premises with local Ollama and stock Qwen3 8B.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab005 --audition
+```
+
+[Run the experiment and review the jokes blind](docs/LAB-005.md).
+The offline report compares repeated openings, sentence patterns and endings
+across premises. It shows both raw and speaker-corrected counts.
+
 ## JARVIS-LAB-004 — The Department of Redundancy Department
 
 Does “Roast me in one line” keep making JARVIS start with “You”?
