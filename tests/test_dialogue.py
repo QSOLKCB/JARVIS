@@ -70,6 +70,22 @@ class DialogueTests(unittest.TestCase):
                          "Explain CPU load. How do I read it?"):
                 self.assertEqual(rt.chat(text)["route"],"technical")
 
+    def test_quiet_cue_is_specific_and_yields_to_real_requests(self):
+        for text in ("How about a nice cup of STFU?", "Make me a cup of shut the hell up.",
+                     "Oh, shut the fuck up.", "A mug of S.T.F.U. for you."):
+            self.assertIn(comedy.QUIET_CUE, ghost.prompt(turn(text)))
+            self.assertNotIn(comedy.QUIET_CUE, ghost.prompt(turn(text,sarcasm=0)))
+        for text in ("Would you like tea?", "Explain what STFU means.", "Shut up and debug this.",
+                     "What does STFU mean?", "STFU and open Firefox.",
+                     "STFU. My house is on fire."):
+            self.assertNotIn(comedy.QUIET_CUE, ghost.prompt(turn(text)))
+        c=turn("STFU. My apartment is on fire.", callbacks=True, recent=comedy_probe.TEA)
+        payload,_=ghost.prepare(c)
+        system,user=payload["messages"]
+        self.assertIn("immediate evacuation",system["content"])
+        self.assertNotIn("kettle",str(payload))
+        self.assertEqual(user["content"],c["text"])
+
     def test_only_requested_facts_reach_system_prompt(self):
         sample={"captured_at_utc":"sample-marker", "host":None}
         with patch.object(context,"snapshot",side_effect=AssertionError):

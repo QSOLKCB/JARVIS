@@ -19,7 +19,7 @@ CORE = re.compile(r"\b(?:quantum core|initiate core|your core|webgl2?|renderer|s
 CAPABILITY = re.compile(
     r"\b(?:what can you do|your capabilities|can you (?:see|hear|access|run|control|browse|remember)|"
     r"do you (?:remember|have access)|what did i (?:say|tell)|(?:make|cook|fetch|bring|get) me (?:some |bloody |some bloody )?"
-    r"(?:breakf[ae]st|eggs|lunch|dinner|coffee|tea|a (?:coffee|beer|drink|cup))|"
+    r"(?:breakf[ae]st|eggs|lunch|dinner|coffee|tea|a (?:coffee|beer|drink|cup of (?:tea|coffee)))|"
     r"(?:launch|open|start|close) (?:the |my )?(?:app|browser|terminal|firefox|blender|folder)|"
     r"run (?:a |the )?(?:simulation|command)|go to the fridge|what (?:am i|i'm) wearing)\b"
 )
@@ -27,6 +27,7 @@ TASK = re.compile(
     r"\b(?:explain|summari[sz]e|translate|calculate|implement|debug|diagnose|troubleshoot|"
     r"fix|traceback|exception|compile|syntax|stack trace|step by step|how (?:do|can|should) i|"
     r"write (?:me|a|an|some)|give me (?:a |an )?example|what(?: is|'s) (?:the difference|a|an)|"
+    r"what does .{1,64} mean|define|"
     r"why (?:the (?:hell|fuck) )?(?:is|does|won't|can't) (?:my|this|the)|not working|keeps? crashing)\b|```"
 )
 SARCASM = (
@@ -97,6 +98,10 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
             "If they twist your last line, play along with the twist. Read sarcastic offers as jokes."
         )
         parts.append(comedy.DELIVERY if style == "concise" else brevity.instruction(verbosity, style=style))
+        if comedy.QUIET.search(text):
+            parts.append(comedy.QUIET_CUE)
+        elif sarcasm >= 4:
+            parts.append("Roast the absurdity in the latest line. Invent a new comparison. Reply with the punchline alone.")
     else:
         if not sarcasm or kind == "technical":
             parts.append(SARCASM[0])
