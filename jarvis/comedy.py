@@ -6,7 +6,8 @@ EXCERPT = 320
 
 DELIVERY = (
     "For playful banter only, aim for one spoken line of 5–15 words, even in detailed mode. "
-    "Start on the detail. Skip greetings and terms of address. Answer the latest jab. Turn one concrete detail back on the speaker or yourself. "
+    "Skip greetings and terms of address. Answer the latest jab. "
+    "Turn one concrete detail back on the speaker or yourself. "
     "If they improve your joke, build on their angle. Keep who said and did what straight. "
     "Use an earlier detail only when it fits. Drop stale topics, generic put-downs and repeated openers. "
     "Deliver one sharp comeback and stop. Never explain your own jokes, add a wink, "
@@ -16,9 +17,13 @@ DELIVERY = (
 
 # Look for a second, explanatory beat. Never split on a word count,
 # ordinary punctuation, "because", or a general explanation heading.
-ADDENDA = ("explanation of the joke:", "why this joke works:", "why the joke works:",
-           "joke explanation:", "the joke here is that ", "let me explain the joke:",
-           "in case you missed the joke,", "why it's funny:", "why that's funny:")
+ADDENDA = (
+    "explanation of the joke:", "why this joke works:", "why the joke works:",
+    "joke explanation:", "the joke here is that ", "the joke is that ",
+    "let me explain the joke:", "in case you missed the joke,",
+    "why it's funny:", "why that's funny:", "why this is funny:",
+    "it's funny because ", "i'm joking because ", "this joke works because ",
+)
 
 
 def addendum(text, final):

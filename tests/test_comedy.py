@@ -77,14 +77,21 @@ class ComedyTests(unittest.TestCase):
             self.assertNotIn(comedy.DELIVERY,str(payload["messages"]))
 
     def test_addenda_never_reach_display_or_voice_across_chunk_boundaries(self):
-        for suffix in (" Why it's funny: blah", "\n**Why this joke works:** extra", "\n(JOKE EXPLANATION: filler)"):
+        for suffix in (" Why it's funny: blah", "\n**Why this joke works:** extra",
+                       "\n(JOKE EXPLANATION: filler)", " It’s funny because it costs more.",
+                       " The joke is that you paid.", " I'm joking because you paid."):
             raw="A short comeback."+suffix
             for cut in range(len(raw)+1):
                 normalizer=plain.PlainStream(banter=True)
                 shown=normalizer.feed(raw[:cut])+normalizer.feed(raw[cut:],final=True)
                 self.assertEqual(shown.strip(),"A short comeback.")
+            stream=plain.PlainStream(banter=True)
+            shown="".join(stream.feed(char) for char in raw)+stream.feed("",final=True)
+            self.assertEqual(shown.strip(),"A short comeback.")
             self.assertEqual(plain.normalize(raw,banter=True).strip(),"A short comeback.")
         for text in ("A short answer. Why it works: caching.", "A joke. Why this",
+                     "This works. It's faster because the cache is warm.",
+                     "The joke is that the price doubled.",
                      "Code.\n```text\nJoke explanation: example\n```", "Example. `Joke explanation:`",
                      "My answer.\nExplanation: all the technical details."):
             self.assertEqual(plain.normalize(text,banter=True),text)
