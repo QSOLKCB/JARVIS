@@ -296,6 +296,12 @@ colon after a line or sentence. It skips fenced code and inline code. Novel
 wording can slip through, and a literal heading can trigger the filter.
 Set sarcasm to zero for unfiltered discussion of joke writing.
 
+Explicit danger cues such as “not breathing” switch to a serious prompt,
+skip earlier chat and disable the joke filter for that turn. Disk saving
+still follows your checkbox. The cue list can miss an emergency or match
+an ordinary technical question. JARVIS cannot call emergency services.
+The paired urgent control checks that both prompts omit the earlier jokes.
+
 Run the local comparison from the project root with Ollama already running.
 Choose a fresh output directory for each model.
 
@@ -330,7 +336,7 @@ Run the synthetic real-model observation suite (choose a fresh output directory)
     uv run --offline --no-sync python -m jarvis.etiquette_probe --output evidence/jarvis-002a-local
     (cd evidence/jarvis-002a-local && sha256sum -c SHA256SUMS)
 
-No history is read or written. The CPU CI uses 0.6B; desktop uses 8B. Lexical
+Explicit danger cues override the normal sampling profile. No history is read or written. The CPU CI uses 0.6B; desktop uses 8B. Lexical
 counts are diagnostic only; read the actual outputs before judging quality.
 
 ## Personality Invariant

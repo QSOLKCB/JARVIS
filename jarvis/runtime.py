@@ -124,11 +124,13 @@ PROFANITY = (
     "Keep serious guidance respectful.",
 )
 
-def prompt_for(profanity, persona="british"):
+def prompt_for(profanity, persona="british", *, serious=False):
     if not isinstance(persona, str) or persona not in PERSONAS:
         raise ValueError("Unsupported personality")
     if type(profanity) is not int or not 0 <= profanity <= 5:
         raise ValueError("Profanity level must be 0–5")
+    if serious:
+        return PERSONALITY.format(persona="Give clear, practical guidance without roleplay.")
     return PERSONALITY.format(persona=PERSONAS[persona]) + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
 
 def sampling_options(profanity, think, num_predict):
@@ -150,17 +152,20 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
-    from . import context, plain, brevity
+    from . import context, plain, brevity, comedy
     identity = model_identity(profile)
     observation=context.snapshot()
+    serious = comedy.urgent(text)
+    persona_prompt = prompt_for(profanity, persona, serious=serious)
+    delivery = comedy.serious_instruction(text) if serious else brevity.instruction(1)
     payload = {"model": model_name(profile), "stream": False, "think": think,
-               "messages": [{"role": "system", "content": prompt_for(profanity, persona)+"\n"+brevity.instruction(1)+"\n"+context.grounding(observation)},
+               "messages": [{"role": "system", "content": context.grounding(observation)+"\n"+persona_prompt+"\n"+delivery},
                             {"role": "user", "content": text}],
-               "options": sampling_options(profanity, think, brevity.budget(1,think))}
+               "options": sampling_options(0 if serious else profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")
-    answer = validate_answer(plain.normalize(r["message"]["content"],banter=True))
+    answer = validate_answer(plain.normalize(r["message"]["content"],banter=not serious))
     if model_identity(profile) != identity:
         raise RuntimeError("Model identity changed during inference")
     return {"answer": answer, "model": payload["model"], "persona": persona, "model_digest": identity,

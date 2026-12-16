@@ -133,6 +133,28 @@ class ComedyTests(unittest.TestCase):
             for a,b in zip(rows[::2],rows[1::2]):
                 self.assertEqual(b["prior_terms"],["reddit"])
                 self.assertEqual(a["semantic_review"],"NOT_REVIEWED")
-                ref=b["request"]["payload"]["messages"].pop(1)
-                self.assertIn("Reddit",ref["content"])
+                if a["case"]!="urgent":
+                    ref=b["request"]["payload"]["messages"].pop(1)
+                    self.assertIn("Reddit",ref["content"])
                 self.assertEqual(a["request"],b["request"])
+
+    def test_urgent_turn_omits_banter_from_tab_and_disk_and_uses_plain_settings(self):
+        text="My colleague is unresponsive in Australia."
+        with patch.object(ghost,"database",side_effect=AssertionError):
+            for settings in ({"recent":PAIRS},{"memory":True}):
+                p,_=ghost.prepare(config(text=text,profanity=5,**settings),observation={})
+                system,user=p["messages"]
+                self.assertIn("Triple Zero",system["content"])
+                self.assertNotIn("shitposter",system["content"])
+                self.assertNotIn(comedy.DELIVERY,system["content"])
+                self.assertEqual(user["content"],text)
+                self.assertEqual(p["options"]["temperature"],0.4)
+        self.assertNotIn("Triple Zero",ghost.prompt(config(text="Someone is not breathing.")))
+        self.assertFalse(comedy.urgent("The joke was bloody awful."))
+
+    def test_single_turn_urgent_uses_same_serious_instruction(self):
+        with patch.object(rt,"model_identity",return_value="digest"), \
+             patch.object(rt,"api",return_value={"message":{"content":"Serious answer."}}):
+            payload=rt.chat("This is an emergency.",profanity=5)["prompt"]
+        self.assertIn("No humour",payload["messages"][0]["content"])
+        self.assertNotIn(comedy.DELIVERY,str(payload))

@@ -126,6 +126,8 @@ SARCASM = (
 )
 
 def prompt(c,*,style="concise"):
+    if comedy.urgent(c["text"]):
+        return rt.prompt_for(0,c["persona"],serious=True)+"\n"+comedy.serious_instruction(c["text"])
     system=rt.prompt_for(c["profanity"], c["persona"])+"\n"+SARCASM[c["sarcasm"]]
     if c["sarcasm"] >= 4 and c["persona"] == "australian":
         system+=" Bring the cheek of an Adelaide shitposter. Skip the obligatory slang."
@@ -170,13 +172,16 @@ def token_budget(c,*,style="concise"):
 
 def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None,compare_models=False):
     observation=context.snapshot() if observation is None else observation
-    messages=[{"role":"system","content":prompt(c,style=style)+"\n"+context.grounding(observation,memory=c["memory"] and mode!="isolated")}]
-    if c["memory"]:
-        messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"])
-    elif c["callbacks"] and mode!="isolated":
-        messages+=comedy.reference(c["recent"])
+    serious=comedy.urgent(c["text"])
+    grounding=context.grounding(observation,memory=c["memory"] and mode!="isolated")
+    messages=[{"role":"system","content":grounding+"\n"+prompt(c,style=style)}]
+    if not serious:
+        if c["memory"]:
+            messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"])
+        elif c["callbacks"] and mode!="isolated":
+            messages+=comedy.reference(c["recent"])
     messages.append({"role":"user","content":c["text"]})
-    options=rt.sampling_options(c["profanity"],c["think"],token_budget(c,style=style))
+    options=rt.sampling_options(0 if serious else c["profanity"],c["think"],token_budget(c,style=style))
     if compare_models:
         options["top_k"]=20
     if seed is not None:
@@ -195,7 +200,8 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
                                headers={"Content-Type":"application/json"})
     answer=""
     raw_count=0
-    normalizer=plain.PlainStream(banter=style=="concise" and c["sarcasm"]>0 and not c["boot"])
+    banter=style=="concise" and c["sarcasm"]>0 and not c["boot"] and not comedy.urgent(c["text"])
+    normalizer=plain.PlainStream(banter=banter)
     terminal=None
     limit_reason=None
     if event.is_set():
