@@ -49,6 +49,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path in STATIC:
             path, mime = STATIC[self.path]
             return self.send(200, (rt.ROOT / "web" / path).read_bytes(), mime)
+        if self.path == "/api/profiles":
+            return self.js(200, rt.profiles())
         if self.path == "/api/telemetry":
             return self.js(200, {**rt.telemetry(), "gpu":gpu.telemetry()})
         return self.js(404, {"error": "Unknown route"})
@@ -57,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         if (not self.allowed() or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("X-Jarvis") != "1"):
             return self.js(403, {"error": "Same-origin request required"})
-        if self.path not in ("/api/transcribe", "/api/chat", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear") + OP_ROUTES:
+        if self.path not in ("/api/transcribe", "/api/chat", "/api/compare", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear") + OP_ROUTES:
             return self.js(404, {"error": "Unknown route"})
         try:
             limit = rt.MAX_AUDIO if self.path == "/api/transcribe" else 8192
@@ -88,13 +90,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.js(200, {"cleared":True})
             if self.path == "/api/stream":
                 return self.stream_reply(ghost.config(obj))
-            if self.path == "/api/chat":
+            if self.path in ("/api/chat", "/api/compare"):
                 import uuid
-                key=str(uuid.uuid4())
-                if ghost.acquire(key) is None:
+                compare = self.path == "/api/compare"
+                config = ghost.config(obj) if compare else None
+                key = config["id"] if compare else str(uuid.uuid4())
+                event = ghost.acquire(key)
+                if event is None:
                     return self.js(409, {"error":"Inference busy"})
                 try:
-                    result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False))
+                    if compare:
+                        return self.js(200, ghost.compare(config, event))
+                    result = rt.chat(obj.get("text"), obj.get("profanity", 3), obj.get("think", False),
+                                     profile=obj.get("profile","corporate"), persona=obj.get("persona","british"))
                     result.pop("prompt")
                     return self.js(200, result)
                 finally:
@@ -105,6 +113,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, voice.synthesize(obj.get("text"), obj.get("speed",1.0)), "audio/wav")
             finally:
                 voice_lock.release()
+        except rt.ProfileUnavailable as exc:
+            return self.js(503, {"error": str(exc)})
+        except ghost.Cancelled:
+            return self.js(409, {"error": "Comparison cancelled"})
         except (ValueError, TypeError, KeyError):
             return self.js(400, {"error": "Invalid input"})
         except Exception as exc:
@@ -178,7 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             self.log_error("Stream failed: %s",type(exc).__name__)
             try:
-                emit({"type":"error","error":"Local inference failed; inspect terminal"})
+                message = str(exc) if isinstance(exc,rt.ProfileUnavailable) else "Local inference failed; inspect terminal"
+                emit({"type":"error","error":message})
             except OSError:
                 pass
         finally:
