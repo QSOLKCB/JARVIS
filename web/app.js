@@ -7,9 +7,72 @@ function state(v){phase=v;$("state").textContent=v;render(v);}
 $("quality").onchange=()=>render.setQuality?.($("quality").value);
 globalThis.addEventListener?.("pagehide",event=>{if(!event.persisted)render.dispose?.();});
 function line(who,text){const p=document.createElement("p");p.textContent=who+": "+text;$("log").append(p);$("log").scrollTop=$("log").scrollHeight;return p;}
-function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("boot").disabled=busy;$("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
+const names={
+  british:["The Gentleman","The Disgruntled Butler"],
+  scottish:["Edinburgh","Glasgow After Midnight"],
+  australian:["Aussie Larrikin","Aussie Shitposter"]
+};
+const profiles=["stock","unhinged"];
+let modelInfo;
+const comparing=()=>$("profile").value==="compare";
+$("profile").value="stock";
+$("persona").value="australian";
+$("memory").checked=false;
+function showSelection(){
+  const pair=names[$("persona").value];
+  $("nickname").textContent=comparing()?"Compare both · replies below":pair[profiles.indexOf($("profile").value)];
+  if(modelInfo){
+    const activeModel=comparing()?modelInfo.stock+" vs "+modelInfo.optional_model:
+      $("profile").value==="unhinged"?modelInfo.optional_model:modelInfo.stock;
+    $("availability").textContent=activeModel+" · "+(modelInfo.unhinged?
+      ($("profile").value==="stock"?"Unhinged available locally.":"Experimental replies may be unsafe."):modelInfo.reason);
+  }
+  $("comparison").hidden=!comparing();
+  $("audio").hidden=comparing();
+  $("log").hidden=comparing();
+  $("comparisonHint").hidden=!comparing();
+  $("send").textContent=comparing()?"Compare":"Transmit";
+  profiles.forEach((p,i)=>{
+    $(p+"Title").textContent=(i?"Unhinged":"Stock Qwen3")+" · "+pair[i];
+    $(p+"Answer").textContent=$(p+"Stats").textContent="";
+  });
+  $("comparePrompt").textContent="";
+}
+async function checkProfiles(){
+  try{
+    const r=await fetch("/api/profiles");
+    if(!r.ok)throw Error();
+    const info=await r.json();
+    const available=info.unhinged===true;
+    $("alt").disabled=$("both").disabled=!available;
+    modelInfo=info;
+    showSelection();
+  }catch{$("availability").textContent="Optional model unavailable. Check JARVIS and reload.";}
+}
+function clearChannel(){
+  const audio=$("audio");
+  audio.pause();
+  audio.removeAttribute("src");
+  audio.load();
+  if(audioURL){URL.revokeObjectURL(audioURL);audioURL=null;}
+  $("log").replaceChildren();
+  $("note").textContent="";
+  showSelection();
+  state("IDLE");
+  controls();
+}
+$("profile").onchange=$("persona").onchange=()=>{
+  if(active)return;
+  $("memory").checked=false;
+  clearChannel();
+};
+showSelection();
+void checkProfiles();
+function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("profile").disabled=$("persona").disabled=busy;
+  $("boot").disabled=$("memory").disabled=busy||comparing();
+  $("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}
-function start(){if(active)return null;$("audio").pause();const turn={id:crypto.randomUUID(),controller:new AbortController(),queue:[],speaking:false,finished:false,streaming:false,speed:Number($("speed").value)};active=turn;controls();return turn;}
+function start(){if(active)return null;$("audio").pause();const turn={id:crypto.randomUUID(),profile:$("profile").value,persona:$("persona").value,controller:new AbortController(),queue:[],speaking:false,finished:false,streaming:false,speed:Number($("speed").value)};active=turn;controls();return turn;}
 function finish(turn){if(active!==turn)return;active=null;controls();if(phase!=="ERROR"&&phase!=="INTERRUPTED")state(turn.incomplete?"INCOMPLETE":"IDLE");}
 function fail(turn,e){if(!current(turn))return;if(turn.streaming)void post("/api/cancel",{id:turn.id}).catch(()=>{});$("note").textContent=e.message;state("ERROR");turn.controller.abort();$("audio").pause();turn.queue.length=0;finish(turn);}
 async function post(path,data,signal,json=true){const r=await fetch(path,{method:"POST",headers:{"X-Jarvis":"1","Content-Type":json?"application/json":"application/octet-stream"},body:json?JSON.stringify(data):data,signal});if(!r.ok){let m;try{m=(await r.json()).error;}catch{}throw Error(m||"Local request failed");}return r;}
@@ -44,8 +107,37 @@ function animate(ms=0){
 function play(turn,url){return new Promise((resolve,reject)=>{const a=$("audio"),signal=turn.controller.signal;function clean(){a.removeEventListener("ended",end);a.removeEventListener("error",error);signal.removeEventListener("abort",abort);}function end(){clean();resolve();}function error(){clean();reject(Error("Audio playback failed"));}function abort(){a.pause();clean();reject(new DOMException("Stopped","AbortError"));}if(signal.aborted){abort();return;}a.addEventListener("ended",end,{once:true});a.addEventListener("error",error,{once:true});signal.addEventListener("abort",abort,{once:true});a.src=url;a.play().catch(e=>{if(!signal.aborted)$("note").textContent="Press play to hear this sentence";});});}
 async function pump(turn){if(turn.speaking||!current(turn))return;turn.speaking=true;try{while(current(turn)&&turn.queue.length){const sentence=turn.queue.shift();state("SYNTHESIZING");const wav=await(await post("/api/voice",{text:sentence,speed:turn.speed},turn.controller.signal)).blob();if(!current(turn))return;if(audioURL)URL.revokeObjectURL(audioURL);audioURL=URL.createObjectURL(wav);state("SPEAKING");await play(turn,audioURL);}if(current(turn)){if(turn.finished)finish(turn);else state("THINKING");}}catch(e){fail(turn,e);}finally{turn.speaking=false;}}
 function enqueue(turn,text,final=false){const result=takeSentences((turn.rest||"")+text,final);turn.rest=result.rest;turn.queue.push(...result.parts.map(spokenSentence).filter(Boolean));void pump(turn);}
-async function send(turn,text,boot=false){if(!current(turn))return;state(boot?"BOOTING":"THINKING");if(!boot)line("YOU",text);const output=line("JARVIS","");let full="",buffer="",done=false,incomplete=false;turn.streaming=true;
-try{const r=await post("/api/stream",{id:turn.id,text,boot,memory:!boot&&$("memory").checked,profanity:Number($("profanity").value),sarcasm:Number($("sarcasm").value),verbosity:Number($("verbosity").value),think:$("think").checked},turn.controller.signal);const reader=r.body.getReader(),decoder=new TextDecoder();
+async function compare(turn,request){
+  showSelection();
+  $("comparePrompt").textContent=request.text;
+  $("note").textContent="Running Stock Qwen3 then Unhinged locally…";
+  const result=await (await post("/api/compare",request,turn.controller.signal)).json();
+  if(!current(turn))return;
+  for(const f of result.results){
+    const id=f.profile;
+    const summary=f.type==="incomplete"?"Incomplete · "+f.reason:
+      f.words+" words"+(Number.isFinite(f.tokens_per_second)?" · "+f.tokens_per_second.toFixed(1)+" tok/s":"");
+    if(f.type==="incomplete")turn.incomplete=true;
+    $(id+"Stats").textContent=f.model+" · "+f.model_digest.slice(0,12)+" · "+summary;
+    $(id+"Answer").textContent=f.answer;
+  }
+  $("note").textContent="Comparison below · seed "+result.seed+" · no memory or playback";
+  $("comparison").scrollIntoView({block:"nearest"});
+  finish(turn);
+}
+async function send(turn,text,boot=false){
+  if(!current(turn))return;
+  state(boot?"BOOTING":"THINKING");
+  if(!boot&&turn.profile!=="compare")line("YOU",text);
+  const request={id:turn.id,text,boot,persona:turn.persona,memory:!boot&&turn.profile!=="compare"&&$("memory").checked,
+    profanity:Number($("profanity").value),sarcasm:Number($("sarcasm").value),verbosity:Number($("verbosity").value),think:$("think").checked};
+  let full="",buffer="",done=false,incomplete=false;
+  turn.streaming=true;
+  try{
+    if(turn.profile==="compare"){await compare(turn,request);return;}
+    const output=line("JARVIS","");
+    const r=await post("/api/stream",{...request,profile:turn.profile},turn.controller.signal);
+    const reader=r.body.getReader(),decoder=new TextDecoder();
 function consume(raw){if(!raw.trim()||!current(turn))return;const f=parseFrame(raw);if(done)throw Error("Data after completion");if(f.type==="delta"){full+=f.text;output.textContent="JARVIS: "+full;$("log").scrollTop=$("log").scrollHeight;enqueue(turn,f.text);}else if(f.type==="incomplete"){done=true;incomplete=true;turn.incomplete=true;$("note").textContent="Incomplete response: "+f.reason+" // not saved to memory";}else if(f.type==="done"){done=true;$("note").textContent=f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");}else throw Error(f.error||"Inference cancelled");}
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 if(!current(turn))return;if(!done)throw Error("Incomplete inference stream");turn.finished=true;if(incomplete){turn.rest="";void pump(turn);}else enqueue(turn,"",true);if(!turn.speaking&&!turn.queue.length)finish(turn);
@@ -54,8 +146,8 @@ async function interrupt(){const turn=active;$("audio").pause();if(!turn){contro
 $("stopAudio").onclick=interrupt;
 // Native media controls can replay audio after the inference turn has finished.
 for(const event of ["play","playing","pause","ended","emptied","error"]){$("audio").addEventListener(event,controls);}
-$("form").addEventListener("submit",async e=>{e.preventDefault();const text=$("input").value.trim();if(!text)return;const turn=start();if(!turn)return;try{await audioGraph();$("input").value="";await send(turn,text);}catch(e){fail(turn,e);}});
-$("boot").onclick=async()=>{const turn=start();if(!turn)return;try{await audioGraph();await send(turn,"The operator has activated the local dashboard. Introduce yourself in one witty sentence.",true);}catch(e){fail(turn,e);}};
+$("form").addEventListener("submit",async e=>{e.preventDefault();const text=$("input").value.trim();if(!text)return;const turn=start();if(!turn)return;try{if(turn.profile!=="compare")await audioGraph();$("input").value="";await send(turn,text);}catch(e){fail(turn,e);}});
+$("boot").onclick=async()=>{const turn=start();if(!turn)return;try{await audioGraph();await send(turn,"The operator has activated the local dashboard. Introduce yourself in one sentence using the selected tone.",true);}catch(e){fail(turn,e);}};
 // Every asynchronous capture operation owns its stream, source, recorder and timer.
 function disposeCapture(capture,stopRecorder=false){
   if(!capture)return;
@@ -113,6 +205,6 @@ $("record").onclick=async()=>{
     fail(turn,e);
   }
 };
-$("clearMemory").onclick=async()=>{if(active||!confirm("Delete saved local conversation history?"))return;try{await post("/api/memory/clear",{});$("log").replaceChildren();$("note").textContent="Saved conversation history cleared.";}catch(e){$("note").textContent=e.message;}};
+$("clearMemory").onclick=async()=>{if(active||!confirm("Delete saved local history for every personality and model?"))return;try{await post("/api/memory/clear",{});if(!active)clearChannel();$("note").textContent="Saved conversation history cleared.";}catch(e){$("note").textContent=e.message;}};
 for(const id of ["profanity","sarcasm","verbosity","speed"]){$(id).oninput=()=>{$(id+"Value").value=id==="verbosity"?["0 — Brutal","1 — Conversational","2 — Detailed"][Number($(id).value)]:$(id).value;};}
 async function telemetry(){try{const r=await fetch("/api/telemetry");if(!r.ok)throw Error();const v=await r.json();$("telemetry").textContent="RAM "+((v.ram_total_bytes-v.ram_available_bytes)/2**30).toFixed(2)+" / "+(v.ram_total_bytes/2**30).toFixed(2)+" GiB\nLoad (1m) "+v.load_1m.toFixed(2)+"\nLogical CPUs "+v.logical_cpus;meter("ramMeter",v.ram_total_bytes>0?1-v.ram_available_bytes/v.ram_total_bytes:null);const primary=v.gpu?.devices?.[0];meter("gpuMeter",Number.isFinite(primary?.util_percent)?primary.util_percent/100:null);meter("vramMeter",Number.isFinite(primary?.used_mib)&&primary.total_mib>0?primary.used_mib/primary.total_mib:null);const fmt=(x,u)=>x==null?"N/A":x+u;$("gpu").textContent=v.gpu?.available?v.gpu.devices.map(g=>g.name+"\n"+fmt(g.temperature_c," °C")+" | "+fmt(g.util_percent,"%")+" utilisation\nVRAM "+fmt(g.used_mib," MiB")+" / "+fmt(g.total_mib," MiB")).join("\n\n"):"NVIDIA telemetry unavailable";}catch{$("telemetry").textContent="Telemetry unavailable";$("gpu").textContent="GPU telemetry unavailable";for(const id of ["ramMeter","gpuMeter","vramMeter"])meter(id,null);}finally{setTimeout(telemetry,5000);}}telemetry();controls();

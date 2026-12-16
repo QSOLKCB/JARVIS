@@ -4,14 +4,15 @@
 
 *Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-**v0.4.0 — THE SOVEREIGN BUTLER** · Experimental local desktop assistant · Linux x86-64
+**v0.5.0 candidate — THE PERSONALITY DISORDER** · Experimental local desktop assistant · Linux x86-64
 
 [![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
 JARVIS is a QSOL-IMC parody of cinematic AI dashboards, powered by real local
 language inference, British neural speech and a deliberately excessive classical
-GPU visualisation. Stock Qwen3 weights, no canned conversational responses, no
-cloud inference, and no arbitrary shell access.
+GPU visualisation. The dashboard opens with an Adelaide larrikin running on stock Qwen3.
+Switch to a Scottish or British butler whenever you fancy. All replies come from
+local inference. Chat has no shell access.
 
 ## Run JARVIS
 
@@ -60,11 +61,37 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-005 — The Personality Disorder
+
+The dashboard starts with sarcasm at 5, profanity at 4 and conversational brevity.
+Dial both down to zero for a straight answer. Choose **Model** and **Personality**
+in the operator channel. The same three
+system prompts work with both models. The names below identify the combinations.
+George remains the speaking voice across all six.
+
+| Personality | Stock Qwen3 | Unhinged · optional Q4_K_M |
+| --- | --- | --- |
+| British | The Gentleman | The Disgruntled Butler |
+| Scottish | Edinburgh | Glasgow After Midnight |
+| Australian | Aussie Larrikin | Aussie Shitposter |
+
+For **Aussie Shitposter**, [enable the optional local model](GETTING_STARTED.md#optional-unhinged-model)
+and select **Unhinged → Australian**. Try “I've just paid $8.50 for a meat pie
+and they want another 50 cents for sauce.” The system prompt aims the joke
+at the surcharge. The experimental model can still give dangerous or incorrect
+advice. Review its replies critically.
+
+**Compare both** runs the same request through both local models in sequence
+and displays the replies side by side. It uses fresh contexts and skips speech
+and saved history. Switching model or personality clears the visible channel,
+discards replay audio and switches memory off. Saved history stays separate
+for each combination. **Clear all saved memory** deletes every combination.
+
 ## What JARVIS can do
 
 | Feature | Implementation |
 | --- | --- |
-| Local intelligence | Stock Qwen3 8B through loopback Ollama; 0.6B CPU test profile |
+| Local intelligence | Loopback Ollama with stock Qwen3 8B, optional Unhinged or the 0.6B stock CPU test profile |
 | Listening | CPU whisper.cpp, tiny.en model, explicitly recorded microphone audio |
 | Speaking | CPU Kokoro neural speech, British George voice (bm_george) |
 | Conversation | Streamed answers, sentence playback, interruption and optional bounded memory |
@@ -78,7 +105,7 @@ committed uv.lock; see the installation guide for this limitation.
 
 The desktop operations panel is separate from normal conversation. It starts
 disabled. Enable the broker, select capabilities, apply permissions, prepare
-a named operation (or ask the local model to interpret one), inspect its target
+a named operation (or ask stock Qwen3 to interpret one), inspect its target
 and approve it explicitly within 60 seconds.
 
 Available operations include reading a system snapshot, home disk capacity,
@@ -106,6 +133,7 @@ local user and installed applications.
 | 002E — THE REALITY CHECK | Capability registry and research-only critic |
 | 003 — THE QUANTUM DELUSION | Cinematic classical GPU visualisation |
 | 004 — THE SOVEREIGN BUTLER | Permission-controlled desktop operations |
+| 005 — THE PERSONALITY DISORDER | Model and personality selection, isolated memory and paired comparisons |
 
 The 002C endurance/attractor investigation is deferred. The same-model critic
 remains research-only; no automatic correction or additional critic latency

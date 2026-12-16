@@ -1,6 +1,11 @@
 # Engineering invariants
 
-- Preserve stock model weights; no Heretic or refusal modification.
+- Use stock Qwen3 by default and exclusively for desktop intent interpretation.
+- JARVIS-005 permits the locally provisioned, reduced-refusal model
+  `hf.co/getoptiplexed/unhinged-jarvis:Q4_K_M` for conversation and comparison.
+  Require `JARVIS_UNHINGED=1` and explicit selection. Check the reported GGUF
+  layer and thinking template before use. Report failures without switching models.
+  Keep weights separate and unchanged. Never download models automatically.
 - No canned replies or fabricated telemetry. Explicitly label the classical core.
 - No external inference API, remote runtime assets, arbitrary shell execution or automatic tools.
 - 004: only explicit broker proposals and one-use operator approval can invoke a fixed capability.

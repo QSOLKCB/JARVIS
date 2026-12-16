@@ -19,6 +19,18 @@ MAX_TEXT = 1600
 MAX_ANSWER = 3200
 MAX_RAW_ANSWER = 6400
 MODEL = os.environ.get("JARVIS_MODEL", "qwen3:8b")
+UNHINGED = "hf.co/getoptiplexed/unhinged-jarvis:Q4_K_M"
+UNHINGED_SHA256 = "0fab210e33d434c3e6bc77818d512bc1c533d7975c0564583c0f4e7b0e4452ce"
+ALLOW_UNHINGED = os.environ.get("JARVIS_UNHINGED") == "1"
+PERSONAS = {
+    "british": "You are a competent British butler with impeccable manners and a taste for understatement.",
+    "scottish": "You are a Scottish butler with a Glaswegian sense of humour. Speak natural conversational Scottish English. "
+                "Prefer a dry observation to exaggerated phonetic spellings or stock Scottish phrases.",
+    "australian": "You are a senior systems engineer from Adelaide. Speak contemporary Australian English. "
+                  "Keep casual banter under 30 words. Favour dry Australian humour and understatement. "
+                  "When joking, take the piss out of overengineering. Avoid tourist slang, repeated 'mate', "
+                  "Scottish dialect and English butler mannerisms.",
+}
 OLLAMA = "http://127.0.0.1:11434"
 PERSONALITY = (ROOT / "personalities/butler.txt").read_text()
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -56,13 +68,47 @@ def api(path, payload=None):
         raise RuntimeError("Ollama response too large")
     return json.loads(raw)
 
-def model_identity():
-    if MODEL not in ("qwen3:8b", "qwen3:0.6b"):
-        raise ValueError("Unsupported local model profile")
+class ProfileUnavailable(RuntimeError):
+    pass
+
+def model_name(profile="stock"):
+    if profile == "stock" and MODEL in ("qwen3:8b", "qwen3:0.6b"):
+        return MODEL
+    if profile == "unhinged":
+        if not ALLOW_UNHINGED:
+            raise ProfileUnavailable("Start JARVIS with JARVIS_UNHINGED=1 to enable the optional local model.")
+        return UNHINGED
+    raise ValueError("Unsupported local model profile")
+
+def model_identity(profile="stock"):
+    name = model_name(profile)
     for model in api("/api/tags").get("models", []):
-        if model.get("name") == MODEL and model.get("digest"):
-            return model["digest"]
-    raise RuntimeError(f"Required local model unavailable: {MODEL}")
+        if model.get("name") != name or not model.get("digest"):
+            continue
+        if profile == "unhinged":
+            # /api/tags identifies the manifest. Check the actual FROM layer separately.
+            info = api("/api/show", {"model": name})
+            template = info.get("template") or ""
+            source = info.get("modelfile") or ""
+            if (info.get("remote_host") or info.get("remote_model") or
+                    not re.search(r"(?m)^FROM [^\n]*sha256[-:]" + UNHINGED_SHA256 + r"[ \t]*$", source)):
+                raise ProfileUnavailable("Unexpected Unhinged model layer. Check the local Q4_K_M installation.")
+            if not all(token in template for token in ("/no_think", "$.IsThinkSet", "not $.Think", "</think>")):
+                raise ProfileUnavailable("Missing thinking toggle. Refresh with ollama pull " + name)
+        return model["digest"]
+    raise ProfileUnavailable("Local model missing. Run ollama pull " + name)
+
+def profiles():
+    result = {"stock": model_name(), "unhinged": False}
+    try:
+        model_identity("unhinged")
+    except ProfileUnavailable as exc:
+        result["reason"] = str(exc)
+    except (OSError, RuntimeError, ValueError, AttributeError, TypeError):
+        result["reason"] = "Cannot inspect local Ollama. Check the service and reload."
+    else:
+        result.update(unhinged=True, optional_model=UNHINGED)
+    return result
 
 def validate_text(value):
     if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
@@ -72,18 +118,20 @@ def validate_text(value):
 PROFANITY = (
     "Use professional language; no profanity.",
     "Only very mild exclamations.",
-    "Occasional mild British swearing.",
+    "Occasional mild swearing.",
     "Natural pub-style swearing when it improves the joke.",
-    "Frequent strong uncensored swearing in playful conversation.",
-    "Maximum profanity: use strong uncensored British words such as fuck, "
+    "Swear naturally in playful conversation. A well-placed fuck or bullshit beats a string of insults.",
+    "Maximum profanity: use strong uncensored words such as fuck, "
     "fucking, bollocks, wanker and arsehole naturally in ordinary playful banter. "
     "Aim for a witty punchline, not generic abuse. Keep serious guidance respectful.",
 )
 
-def prompt_for(profanity):
+def prompt_for(profanity, persona="british"):
+    if not isinstance(persona, str) or persona not in PERSONAS:
+        raise ValueError("Unsupported personality")
     if type(profanity) is not int or not 0 <= profanity <= 5:
         raise ValueError("Profanity level must be 0–5")
-    return PERSONALITY + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
+    return PERSONALITY.format(persona=PERSONAS[persona]) + f"\nProfanity: {profanity}/5. " + PROFANITY[profanity]
 
 def sampling_options(profanity, think, num_predict):
     # Keep the professional CI profile conservative. Restore the owner's
@@ -100,24 +148,24 @@ def validate_answer(value):
         raise ValueError("Invalid or oversized answer")
     return value.strip()
 
-def chat(text, profanity=3, think=False):
+def chat(text, profanity=3, think=False, *, profile="stock", persona="british"):
     text = validate_text(text)
     if type(think) is not bool:
         raise ValueError("Invalid thinking setting")
     from . import context, plain, brevity
-    identity = model_identity()
+    identity = model_identity(profile)
     observation=context.snapshot()
-    payload = {"model": MODEL, "stream": False, "think": think,
-               "messages": [{"role": "system", "content": prompt_for(profanity)+"\n"+brevity.instruction(1)+"\n"+context.grounding(observation)},
+    payload = {"model": model_name(profile), "stream": False, "think": think,
+               "messages": [{"role": "system", "content": prompt_for(profanity, persona)+"\n"+brevity.instruction(1)+"\n"+context.grounding(observation)},
                             {"role": "user", "content": text}],
                "options": sampling_options(profanity, think, brevity.budget(1,think))}
     r = api("/api/chat", payload)
     if r.get("done_reason") == "length":
         raise RuntimeError("Model exhausted token budget; incomplete response")
     answer = validate_answer(plain.normalize(r["message"]["content"]))
-    if model_identity() != identity:
+    if model_identity(profile) != identity:
         raise RuntimeError("Model identity changed during inference")
-    return {"answer": answer, "model": MODEL, "model_digest": identity,
+    return {"answer": answer, "model": payload["model"], "persona": persona, "model_digest": identity,
             "prompt": payload, "eval_count": r.get("eval_count"),
             "eval_duration_ns": r.get("eval_duration")}
 
@@ -217,7 +265,8 @@ def doctor():
     import platform
     import importlib.metadata
     return {"assets": check_assets(), "model": MODEL, "model_digest": model_identity(),
-            "ollama": api("/api/version"), "personality_sha256": digest(ROOT / "personalities/butler.txt"),
+            "ollama": api("/api/version"), "profiles": profiles(),
+            "personality_sha256": digest(ROOT / "personalities/butler.txt"),
             "platform": platform.platform(), "python": platform.python_version(),
             "packages": {name: importlib.metadata.version(name)
                          for name in ("kokoro", "misaki", "torch", "spacy", "transformers")},

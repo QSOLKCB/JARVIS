@@ -1,4 +1,4 @@
-# Getting started — JARVIS v0.4.0
+# Getting started — JARVIS v0.5.0 candidate
 
 Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
 root (except the system package installation). JARVIS uses a browser; it does
@@ -94,19 +94,58 @@ uv run --offline --no-sync python -m jarvis doctor
 uv run --offline --no-sync python -m jarvis serve
 ```
 
-The v0.4.0 release-preparation change modifies project version metadata, not
-dependency requirements. The existing environment can be reused. If you need
+The v0.5.0 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
 to reconcile local lock metadata, run `uv lock` in a network-enabled setup
 and inspect the diff before accepting changes; do not use an upgrade flag.
 If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
 Avoid offline synchronisation against an incomplete uv cache.
+
+### Optional Unhinged model
+
+All personalities work with stock Qwen3. For a second, experimental local
+model, use the [published Q4_K_M](https://huggingface.co/getoptiplexed/unhinged-jarvis).
+It has reduced refusal behaviour and can produce unsafe suggestions during
+ordinary banter. JARVIS never downloads, modifies or redistributes weights.
+The optional model has no tools and cannot interpret desktop operations.
+
+Only if the model is missing or has an old template, provision it once online.
+
+```bash
+OLLAMA_HOST=127.0.0.1:11434 ollama pull hf.co/getoptiplexed/unhinged-jarvis:Q4_K_M
+```
+
+With the local Ollama service running, stop any previous JARVIS server and run
+
+```bash
+cd ~/JARVIS
+JARVIS_UNHINGED=1 uv run --offline --no-sync python -m jarvis doctor
+JARVIS_UNHINGED=1 uv run --offline --no-sync python -m jarvis serve
+```
+
+Open the dashboard and explicitly choose **Unhinged** or **Compare both**.
+Every fresh page starts on **Stock Qwen3 / Australian**. Leave JARVIS_MODEL at its
+stock default. To remove the optional choices, restart without JARVIS_UNHINGED.
+Reload after provisioning. If the model becomes unavailable mid-session,
+JARVIS reports the error without silently changing models.
+
+The local Ollama tag must report the expected FROM layer in /api/show and
+the thinking toggle from [the template update](https://huggingface.co/getoptiplexed/unhinged-jarvis/commit/c2c6876c21bfdc6b01eb50db4564bc6826bb41b6).
+The initial template forced thinking. Check that ollama show lists both
+false and true. The expected GGUF SHA-256 is
+`0fab210e33d434c3e6bc77818d512bc1c533d7975c0564583c0f4e7b0e4452ce`.
+The dashboard shows the beginning of the **manifest** digest, which can
+change with the template. JARVIS checks Ollama's reported identifiers without
+rehashing the entire GGUF. The template check looks for known markers and
+cannot guarantee correct output.
 
 ## 4. Use the dashboard
 
 | Control | Purpose |
 | --- | --- |
 | INITIATE CORE | Generated greeting and classical visual boot effect |
-| Transmit | Submit typed text |
+| Model | Stock Qwen3 by default, Unhinged or Compare both when enabled |
+| Personality | British, Scottish or Australian wording with the same Kokoro voice |
+| Transmit / Compare | Submit typed text to the selected model or pair |
 | Record / Stop & send | Record one microphone turn and transcribe locally |
 | Interrupt / shut up | Stop audio and request cooperative cancellation |
 | Profanity / Sarcasm | 0–5 personality preferences |
@@ -114,13 +153,29 @@ Avoid offline synchronisation against an incomplete uv cache.
 | Thinking mode | Enable local model reasoning; may take longer |
 | Voice speed | Local playback preference |
 | Remember completed turns | Opt-in bounded local conversation memory |
-| Clear saved memory | Delete saved history rows |
+| Clear all saved memory | Delete rows for all models and personalities |
 | Render quality | Economy 12k / Standard 36k / Ultra 72k particles |
 
-For sharp, concise banter, try profanity 5, sarcasm 5, verbosity 1 and thinking
-off. For professional use, reduce profanity and sarcasm. These are soft
+The dashboard starts with Australian banter, profanity 4, sarcasm 5, verbosity 1 and
+thinking off. The API keeps its previous British defaults when no personality is supplied. For professional use, reduce profanity and sarcasm. These are soft
 preferences, not guaranteed behaviour. The graphics are fictional effects;
 hardware readings are actual sampled telemetry.
+
+### Check the personalities locally
+
+1. Choose Scottish. Send a short question, then switch to Australian and confirm
+   the channel and replay clear. Memory must be unchecked after each switch.
+2. With Unhinged selected, try the toaster and meat pie prompts. Check for dry
+   Adelaide humour, useful advice and no dangerous suggestions. Repeat with
+   sarcasm and profanity at zero and check a serious scenario for plain language.
+3. Toggle thinking both ways. Check that the spoken and visible answer excludes
+   the reasoning. Interrupt speech, then try a microphone turn.
+4. Choose Compare both. The same system prompt, operator text, measured snapshot,
+   explicit sampling settings and seed 42 go to both models. The two cards show
+   observed identities and completion details. Compare uses no memory, playback
+   or boot greeting. A fixed seed does not guarantee repeatable model output.
+5. Confirm the desktop broker still starts disabled and uses only stock Qwen3
+   for explicit interpretation. No chat or comparison grants authority.
 
 ## 5. Try desktop operations
 
@@ -212,11 +267,14 @@ Ollama read or Kokoro synthesis may finish before its worker releases; retry
 only after the busy message clears. This is not hard process preemption.
 
 Memory is off by default on each page load. Enable it to save completed model
-turns in .runtime/conversation.sqlite3 (mode 0600). At most 64 turns are retained;
-up to three recent operator messages within 2200 characters are supplied to
+turns in .runtime/conversation.sqlite3 (mode 0600). The first memory access
+migrates legacy rows into the stock 8B British scope. Switching model or persona
+clears the display and resets memory consent. Re-enable memory to resume that
+combination's history. At most 64 turns are retained across all combinations,
+and up to three recent operator messages from the same combination within 2200 characters are supplied to
 inference (002B; earlier versions supplied paired replies).
 Boot greetings and incomplete model turns are not saved. A turn committed before
-an interruption remains saved. Clear saved memory deletes database rows; it does
+an interruption remains saved. Clear all saved memory deletes database rows; it does
 not guarantee forensic erasure or clear any other tabs. No audio is persisted.
 
 NVIDIA measurements come from nvidia-smi; unavailable values are labelled.
@@ -377,8 +435,7 @@ Run the normal tests and then start the server:
     bun test
     uv run --offline --no-sync python -m jarvis serve
 
-No new dependency or model downloads are required when moving from the
-working 0.3.0 environment to the 0.4.0 metadata/documentation candidate.
+The stock configuration reuses a working v0.4.0 installation.
 
 To observe real model intent selection without granting permissions or executing anything:
 

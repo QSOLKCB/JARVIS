@@ -1,6 +1,6 @@
 # Roadmap
 
-Current target: **v0.4.0 — THE SOVEREIGN BUTLER** (experimental release candidate).
+Current target: **v0.5.0 — THE PERSONALITY DISORDER** (experimental release candidate).
 Historical milestones below are implementation milestones, not assertions that
 historical tags were published. Future versions are proposed, subject to evidence
 and owner approval.
@@ -66,11 +66,23 @@ receipt presentation remain deferred; no arbitrary shell or privileged execution
   corpus with a complete security proof.
 - Only then create the immutable release tag. No gate is waived by a merge.
 
+## v0.5.0 — JARVIS-005 — THE PERSONALITY DISORDER
+
+Three regional personalities, optional locally provisioned Unhinged Q4_K_M,
+paired comparison and bounded model/personality memory. Stock Qwen3 remains
+the default and the only interpreter for the separate broker.
+
+Before tagging, observe CI on the candidate commit and complete the
+[desktop checks](GETTING_STARTED.md#check-the-personalities-locally) with
+both real models. Record the manifest digests, thinking behaviour, speech,
+emergency tone and unwanted dialect carryover. Mock tests establish routing
+and state transitions only. Preserve the existing desktop and release gates.
+
 ## Proposed subsequent milestones
 
 | Version | Milestone | Scope and admission gate |
 | --- | --- | --- |
-| v0.5.0 | JARVIS-005 — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
+| v0.5.x | JARVIS-005A — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
 | v0.6.0 | JARVIS-006 — THE UNSOLICITED OPINION | Opt-in local monitoring and notifications; bounded polling and clear cancellation |
 | v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
 | v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |
@@ -83,7 +95,7 @@ currently available.
 
 ## Deferred
 
-- Hard worker preemption, robust sentence segmentation, model/voice selection and benchmarks.
+- Hard worker preemption, robust sentence segmentation, additional models, voice selection and benchmarks.
 - Optional WebGPU renderer.
 - Additional broker HTTP/browser integration tests, Git inspection and spoken
   receipts; new capabilities require independent threat modelling.
