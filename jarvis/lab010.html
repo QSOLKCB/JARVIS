@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS · The Rewrite Department</title>
+<style>
+:root{--paper:#fffdf5;--ink:#1c302e;--rule:#c8c8b9;--red:#a43221;--green:#dfeee4}
+*{box-sizing:border-box}
+body{background:#e6e5dc;margin:0;color:var(--ink);font:16px/1.42 system-ui,sans-serif}
+main{max-width:1080px;margin:20px auto;padding:clamp(15px,3vw,36px);border-top:8px solid var(--ink);background:var(--paper)}
+header,.row,nav,footer{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+header,.row{justify-content:space-between}
+header,b,label{font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.07em;text-transform:uppercase}
+#run{border:1px solid;padding:4px 9px;color:var(--red)}
+h1,h2,blockquote{font-family:Georgia,serif;font-weight:400;line-height:1.13;margin:12px 0}
+h1{font-size:clamp(32px,5vw,57px);letter-spacing:-.045em}
+em,#status{color:var(--red)}
+h2{font-size:clamp(23px,3vw,32px)}
+p{margin:6px 0}
+button,input{font:inherit;border-radius:4px;color:inherit;border:1px solid var(--ink);padding:9px 13px;background:transparent}
+button{cursor:pointer;font-weight:600}
+button:hover:enabled,button[aria-pressed=true],#export{background:var(--ink);color:white}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ce7600;outline-offset:2px}
+progress{width:100%;height:9px;accent-color:var(--red)}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));gap:12px;margin:16px 0 10px}
+article{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--rule);border-top:4px solid;padding:14px}
+.kept{background:var(--green)}
+blockquote{font-size:clamp(20px,2vw,25px);white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+form{background:#f5eed9;margin:14px 0;padding:14px;border-left:4px solid var(--red)}
+#text{background:white;min-width:0;flex:1 1 320px}
+#save{background:var(--red);color:white;border-color:var(--red)}
+form .row{margin-top:8px}
+footer{border-top:1px solid var(--rule);margin-top:16px;padding-top:14px}
+#stats{margin:10px 0;font-size:15px}
+small{display:block;margin-top:8px}
+#status{font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:620px){main{margin:0}button{padding:8px 10px}}
+</style>
+<main>
+<header>JARVIS / LAB 010 <span id="run"></span></header>
+<h1>The <em>Rewrite</em> Department</h1>
+<p>Keep the better take, call a tie, reject both or write the line you wanted to hear.</p>
+<div id="stats" class="row"><b id="position"></b><span id="counts"></span></div>
+<progress id="progress" aria-label="Rated"></progress>
+<section id="card">
+<div id="prompt"></div>
+<div id="choices"></div>
+<nav><button id="tie">Tie</button><button id="neither">Neither</button><button id="clear">Clear decision</button></nav>
+<form id="editor">
+<div class="row"><label for="text">Your rewrite</label><span id="length"></span></div>
+<div class="row"><input id="text" placeholder="One original line" autocomplete="off"><button id="save">Save rewrite</button></div>
+<small>Saving replaces this decision. Your line becomes one lesson and wins against both takes.</small>
+</form>
+<div class="row"><nav><button id="prev">← Back</button><button id="next">Next →</button><button id="unrated">Next unrated</button></nav>
+<button id="skip">Skip</button></div>
+</section>
+<footer><button id="export">Export ratings</button><button id="import">Import ratings</button>
+<input id="file" type="file" accept=".json" hidden><span id="status" role="status"></span></footer>
+<small>Offline · Export before closing. Import resumes a LAB-009 or LAB-010 ballot for this workshop. Ties, neither and unrated cards stay out of training.</small>
+</main>
+<script>
+"use strict"
+const {cards,ballot,limit}=__DATA__;
+const $=id=>document.getElementById(id)
+const byId=new Map(cards.map(p=>[p.id,p]))
+let {votes,rewrites}=ballot, pos=0, dirty=false
+const current=()=>cards[pos]
+const note=s=>{$("status").textContent=s}
+const norm=s=>(s.normalize("NFKC").toLowerCase().replace(/’/g,"'").match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu)||[]).join(" ")
+function valid(p,s){
+  return typeof s==="string"&&Array.from(s).length<=limit&&norm(s)!==""&&
+    !/[\p{C}\p{Zl}\p{Zp}]|<\||<\/?(think|tool_call)>/iu.test(s)&&!p.takes.some(t=>norm(t)===norm(s))
+}
+function add(parent,tag,text){
+  const el=document.createElement(tag)
+  el.textContent=text
+  parent.append(el)
+  return el
+}
+function draft(){return current()&&$("text").value!==(rewrites[current().id]||"")}
+function discard(){return !draft()||confirm("Discard this unsaved line?")}
+function count(){$("length").textContent=Array.from($("text").value).length+" / "+limit}
+function render(){
+  const p=current(), n=Object.keys(votes).length, k=Object.keys(rewrites).length
+  const pairs=k*2+Object.values(votes).filter(v=>v==="A"||v==="B").length
+  $("position").textContent=p?"Card "+(pos+1)+" / "+cards.length:"No eligible comparisons"
+  $("counts").textContent=n+" rated · "+(cards.length-n)+" left · "+k+" rewrites · "+pairs+" pairs"
+  $("progress").max=cards.length||1
+  $("progress").value=n
+  $("card").hidden=!p
+  if(!p)return
+  const v=votes[p.id]
+  $("prev").disabled=pos===0
+  $("next").disabled=pos===cards.length-1
+  $("unrated").disabled=n===cards.length
+  $("clear").disabled=!v
+  $("prompt").textContent=""
+  p.turns.forEach((s,i)=>i===p.turns.length-1?add($("prompt"),"h2",s):add($("prompt"),"p",(i%2?"JARVIS · ":"YOU · ")+s))
+  $("choices").textContent=""
+  p.takes.forEach((answer,i)=>{
+    const letter="AB"[i], box=add($("choices"),"article","")
+    box.classList.toggle("kept",v===letter)
+    add(box,"b","Take "+letter)
+    add(box,"blockquote",answer)
+    const keep=add(box,"button","Keep "+letter)
+    keep.setAttribute("aria-pressed",v===letter)
+    keep.onclick=()=>choose(letter)
+  })
+  for(const k of ["tie","neither"])$(k).setAttribute("aria-pressed",v===k)
+  $("text").setCustomValidity("")
+  $("text").value=rewrites[p.id]||""
+  $("save").textContent=v==="rewrite"?"Update rewrite":"Save rewrite"
+  $("editor").classList.toggle("kept",v==="rewrite")
+  count()
+}
+function advance(){
+  for(let i=1;i<=cards.length;i++){
+    const j=(pos+i)%cards.length
+    if(!votes[cards[j].id]){pos=j;break}
+  }
+  render()
+}
+function choose(v,s){
+  const key=current().id
+  if(v!=="rewrite"&&(!discard()||(rewrites[key]&&!confirm("Remove the saved rewrite for this card?"))))return
+  if(v==="rewrite")rewrites[key]=s
+  else delete rewrites[key]
+  if(v)votes[key]=v
+  else delete votes[key]
+  dirty=true
+  note(Object.keys(votes).length===cards.length?"All rated. Export your ratings.":"Changes in this tab. Export to keep them.")
+  if(v)advance()
+  else render()
+}
+function resume(){
+  pos=Math.max(0,cards.findIndex(p=>!votes[p.id]))
+  render()
+}
+$("text").oninput=()=>{count();$("text").setCustomValidity("")}
+$("editor").onsubmit=e=>{
+  e.preventDefault()
+  const s=$("text").value.trim()
+  if(!valid(current(),s)){
+    $("text").setCustomValidity("Enter a distinct plain line of up to "+limit+" characters without model tags.")
+    $("text").reportValidity()
+    return
+  }
+  choose("rewrite",s)
+  $("text").blur()
+}
+for(const k of ["tie","neither"])$(k).onclick=()=>choose(k)
+$("clear").onclick=()=>choose(null)
+for(const k of ["prev","next","skip"])$(k).onclick=()=>{
+  if(!discard())return
+  pos=(pos+(k==="prev"?-1:1))%cards.length
+  render()
+}
+$("unrated").onclick=()=>{if(discard())advance()}
+$("export").onclick=()=>{
+  if(draft())return note("Save your rewrite before exporting.")
+  const a=document.createElement("a")
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({run:ballot.run,votes,marks:{},rewrites},null,2)],{type:"application/json"}))
+  a.download="LAB-010-"+ballot.run.slice(0,12)+"-votes.json"
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+  dirty=false
+  note("Export requested. Check your downloads.")
+}
+$("import").onclick=()=>$("file").click()
+$("file").onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  e.target.value=""
+  try{
+    if(file.size>500000)throw Error()
+    const r=JSON.parse(await file.text())
+    const dict=x=>x&&typeof x==="object"&&!Array.isArray(x)
+    if(r.rewrites===undefined)r.rewrites={}
+    if(!dict(r)||r.run!==ballot.run||Object.keys(r).some(k=>!["run","votes","marks","rewrites"].includes(k))||
+       !dict(r.votes)||!dict(r.rewrites)||!dict(r.marks)||Object.keys(r.marks).length||
+       Object.entries(r.votes).some(([k,v])=>!byId.has(k)||!["A","B","tie","neither","rewrite"].includes(v)||
+         (v==="rewrite"&&!valid(byId.get(k),r.rewrites[k])))||
+       Object.keys(r.rewrites).some(k=>r.votes[k]!=="rewrite"))throw Error()
+    if((dirty||draft()||Object.keys(votes).length)&&!confirm("Replace this tab’s ratings?"))return
+    votes=r.votes
+    rewrites=r.rewrites
+    dirty=false
+    resume()
+    note("Ratings restored.")
+  }catch{note("Invalid ratings or wrong run. Nothing changed.")}
+}
+window.onbeforeunload=e=>{if(dirty||draft()){e.preventDefault();e.returnValue=""}}
+$("run").textContent="Workshop "+ballot.run.slice(0,12)
+resume()
+</script>
+</html>
