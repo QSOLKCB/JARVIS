@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS • The Department of Fucking Variety</title>
+<style>
+:root{--ink:#19294a;--red:#ab3928;--teal:#146356;--line:#d4d6cb;--paper:#fffef8;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}
+body{background:#eeeee6;color:var(--ink);font:16px/1.45 system-ui,sans-serif;margin:0}
+main{margin:2rem auto;max-width:1160px;background:var(--paper);padding:clamp(16px,4vw,50px);border-top:7px solid var(--ink);box-shadow:0 6px 24px #1231}
+header,.row,nav,.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header,.tag{font:700 12px/1.5 var(--mono);letter-spacing:1.4px;text-transform:uppercase;color:var(--teal)}
+.stamp{color:var(--red);border:2px solid;padding:4px 9px;transform:rotate(-2deg)}
+h1,h2,h3,blockquote{font-family:Georgia,serif;line-height:1.08;margin:0}
+h1{font-size:clamp(33px,5vw,65px);margin:20px 0 28px;letter-spacing:-.045em}
+h1 span{color:var(--red)}
+h2{font-size:29px;margin:24px 0 10px}
+h3{font-size:23px}
+p,pre{max-width:85ch;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;font:14px/1.5 var(--mono)}
+nav,.tools{justify-content:start}
+nav{border-bottom:2px solid var(--ink);gap:0}
+button,select,input{font:inherit;border:1px solid #7d8b8d;border-radius:3px;background:var(--paper);color:var(--ink);padding:9px 12px;max-width:100%}
+button,select,summary{cursor:pointer}
+button{font-weight:600}
+nav button{border:0;border-radius:2px 2px 0 0}
+button[aria-pressed=true],button.primary{background:var(--ink);color:white}
+button:hover:enabled{background:var(--teal);color:white}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ce8018;outline-offset:2px}
+.tools{margin:20px 0}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;min-width:0}
+label.check{display:block}
+input[type=checkbox]{accent-color:var(--teal);vertical-align:middle;width:19px;height:19px}
+small,.note{font-size:14px;color:#465b64}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:18px;margin:18px 0}
+article{border:1px solid var(--line);border-top:4px solid var(--teal);padding:18px;background:#fafaf3}
+article header{margin-bottom:12px} article h3{text-transform:none;letter-spacing:normal;color:var(--ink)}
+.bar{display:grid;grid-template-columns:136px 1fr 67px;align-items:center;gap:8px;font:14px/2 var(--mono)}
+.track{background:#e1e4dd;height:12px}
+.track div{height:100%;background:var(--teal)}
+.bar:first-of-type .track div{background:var(--red)}
+.bar strong{text-align:right}
+.scroll{overflow:auto;margin:12px 0 20px}
+table{border-collapse:collapse;width:100%;font:14px/1.4 var(--mono);white-space:nowrap;text-align:right}
+th,td{padding:8px;border-bottom:1px solid var(--line)}
+th{background:var(--ink);color:white;font-size:13px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0}
+td:first-child{background:var(--paper);font-weight:bold}
+tr:hover td{background:#e8f1eb}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{font-weight:650}
+blockquote{font-size:clamp(22px,3vw,32px);white-space:pre-wrap;overflow-wrap:anywhere;margin:16px 0 24px}
+[hidden]{display:none!important}
+nav button{flex:1}
+#prompt{font-size:clamp(22px,2.4vw,30px);margin:12px 0}
+#sides article{display:flex;flex-direction:column;align-items:start;min-width:0}
+#sides button{margin-top:auto;width:100%}
+#progress{height:6px;background:#dadcd2;margin:12px 0 24px}
+#fill{height:100%;background:var(--teal)}
+#takes article{min-width:0}
+#takes blockquote{font-size:23px}
+#takes .chosen{border-color:var(--teal);background:#e6f3eb}
+#status{color:var(--red)}
+#jump{width:90px}
+@media(max-width:650px){
+  main{margin:0 auto} h1{font-size:32px;margin:12px 0} .grid{gap:8px}
+  .tools{gap:7px;margin:12px 0} article{padding:11px} blockquote{margin:5px 0 14px}
+  nav button{font-size:14px;padding:10px 5px} .stamp{transform:none}
+}
+</style>
+<main>
+<header>JARVIS &nbsp; / &nbsp; Laboratory 006 <span class="stamp" id="origin"></span></header>
+<h1>The Department of <span>Fucking Variety</span></h1>
+<nav>
+<button data-tab="blind">Blind review</button><button data-tab="results">Findings</button><button data-tab="audit">Inspect picks</button>
+</nav>
+<section id="blind">
+<p>Which line lands better for this setup? Pick the one you’d keep. Choose <b>Neither</b> if both fall flat. Findings and inspection reveal the editor’s choices.</p>
+<div class="row"><span id="position" class="tag"></span><span id="rated"></span></div>
+<div id="progress"><div id="fill"></div></div>
+<h2 id="prompt"></h2>
+<div id="ballot">
+<div class="grid" id="sides">
+<article><header>Take A</header><blockquote id="a"></blockquote><button data-vote="A">Keep A</button></article>
+<article><header>Take B</header><blockquote id="b"></blockquote><button data-vote="B">Keep B</button></article>
+</div>
+<div class="row">
+<div class="tools"><button data-vote="tie">Tie</button><button data-vote="neither">Neither</button><button id="skip">Skip</button></div>
+<div class="tools"><button id="back">← Back</button><button id="next">Next →</button><button id="unrated">Next unrated</button></div>
+</div>
+</div>
+<div class="tools"><button class="primary" id="export">Export votes</button><button id="load">Import votes</button>
+<input type="file" id="file" accept=".json" hidden><span role="status" id="status"></span></div>
+<small>Votes live in this tab. Export before closing. Import restores a saved session from this run.
+Only changed pairs appear here. A setup can recur across trials.</small>
+</section>
+<section id="results" hidden>
+<h2>Blind preferences</h2>
+<p id="coverage"></p>
+<div class="scroll" id="votes"></div>
+<h2>What changed?</h2>
+<p>Each cell shows first take → editor. Both streams include unchanged picks. Repeats and familiar openings look back eight complete pools within each model and direction. Distinct counts cover the entire row.</p>
+<div class="scroll" id="stats"></div>
+<small>“You” includes contractions after introductory fillers. Both cues means both literal setup clues appeared.
+A short line fits 15 words. Uniform pools have one normalised text. Tied counts include any shared top score.
+Profanity counts can overlap. These measures cannot determine which jokes are funnier.</small>
+<h2>Common openings</h2><div id="openings" class="grid"></div>
+</section>
+<section id="audit" hidden>
+<div class="tools">
+<label>Condition<select id="cell"></select></label>
+<label>Show<select id="filter"><option>All</option><option>Changed</option><option>Unchanged</option><option>Excluded</option><option>Rated</option></select></label>
+<label>Pool<input type="number" id="jump" min="1" value="1"></label>
+<span id="count"></span><button id="prevPool">←</button><button id="nextPool">→</button>
+</div>
+<div id="inspection"><header id="info"></header><h2 id="setup"></h2><p id="decision"></p>
+<details><summary>System direction</summary><pre id="direction"></pre></details>
+<details><summary>Previous editor picks in this window</summary><div id="prior"></div></details>
+<div class="grid" id="takes"></div></div>
+</section>
+</main>
+<script>
+"use strict"
+const data=__DATA__;
+const $=id=>document.getElementById(id)
+function add(parent,tag,text,css){
+  const el=document.createElement(tag)
+  if(text!==undefined) el.textContent=text
+  if(css) el.className=css
+  parent.append(el)
+  return el
+}
+const pools=data.pools, cells={all:data.all,...data.cells}
+const deck=pools.filter(p=>p.changed).sort((x,y)=>x.id<y.id?-1:1)
+const flip=p=>parseInt(p.id.slice(-1),16)%2===1
+const match=(p,k)=>k==="all"||k===p.model||k===p.model+"/"+p.arm
+const ids=new Set(deck.map(p=>p.id))
+const choices=["A","B","tie","neither"]
+let votes={}, pos=0
+$("origin").textContent=data.origin.startsWith("JARVIS-LAB-005")?"LAB-005 replay":data.audition?"Audition":"Fresh run"
+function blind(){
+  const n=Object.keys(votes).length, p=deck[pos]
+  $("rated").textContent=n+" of "+deck.length+" rated"
+  $("fill").style.width=(100*n/(deck.length||1))+"%"
+  $("position").textContent=p?"Pair "+(pos+1)+" / "+deck.length:"No changed pairs"
+  $("ballot").hidden=!p
+  $("prompt").textContent=p?data.prompts[p.case]:"Nothing to rate. See Findings for counts."
+  if(!p) return
+  $("a").textContent=p.takes[flip(p)?p.pick:0].text
+  $("b").textContent=p.takes[flip(p)?0:p.pick].text
+  document.querySelectorAll("[data-vote]").forEach(b=>b.setAttribute("aria-pressed",String(votes[p.id]===b.dataset.vote)))
+  $("back").disabled=pos===0
+  $("next").disabled=pos===deck.length-1
+  $("unrated").disabled=n===deck.length
+}
+function advance(){
+  for(let i=1;i<=deck.length;i++){
+    const j=(pos+i)%deck.length
+    if(!votes[deck[j].id]){pos=j; break}
+  }
+  blind()
+}
+document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{
+  votes[deck[pos].id]=b.dataset.vote
+  $("status").textContent=Object.keys(votes).length===deck.length?"Complete. Export your votes.":""
+  advance()
+})
+$("back").onclick=()=>{pos--;blind()}
+$("next").onclick=()=>{pos++;blind()}
+$("skip").onclick=()=>{pos=(pos+1)%deck.length;blind()}
+$("unrated").onclick=advance
+$("export").onclick=()=>{
+  const link=document.createElement("a")
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.id,votes},null,2)],{type:"application/json"}))
+  link.download="LAB-006-"+data.id.slice(0,12)+"-votes.json"
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+$("load").onclick=()=>$("file").click()
+$("file").onchange=async e=>{
+  const file=e.target.files[0]
+  if(!file)return
+  e.target.value=""
+  try{
+    if(file.size>2000000)throw Error()
+    const saved=JSON.parse(await file.text())
+    if(saved.run!==data.id||!saved.votes||typeof saved.votes!=="object"||Array.isArray(saved.votes)||
+      Object.entries(saved.votes).some(([k,v])=>!ids.has(k)||!choices.includes(v)))throw Error()
+    if(Object.keys(votes).length&&!confirm("Replace the votes in this tab with the imported session?"))return
+    votes=saved.votes
+    pos=Math.max(0,deck.findIndex(p=>!votes[p.id]))
+    $("status").textContent="Votes restored"
+    blind()
+  }catch{$("status").textContent="Invalid votes or a different run. Nothing changed."}
+}
+function verdict(p){
+  const v=votes[p.id]
+  if(!v)return "unrated"
+  if(v==="tie"||v==="neither")return v
+  return (v==="A")===flip(p)?"editor":"first"
+}
+function table(id,heads){
+  $(id).textContent=""
+  const t=add($(id),"table"), h=add(t,"tr")
+  heads.forEach(k=>add(h,"th",k))
+  return values=>{const r=add(t,"tr");values.forEach(v=>add(r,"td",v))}
+}
+function results(){
+  const total=data.all
+  $("coverage").textContent=total.valid+" complete pools · "+total.excluded+" excluded · "+(total.valid-total.changed)+
+    " unchanged · "+Object.keys(votes).length+" of "+total.changed+" changed pairs rated. Each vote covers one pool."
+  const ballot=table("votes",["Condition","Changed","First","Editor","Tie","Neither","Unrated"])
+  const measures={distinct:"Distinct",repeats:"Repeats",familiar:"Familiar",mate:"Mate",you:"You",both:"Both cues",
+    restates:"Setup echo",one_line:"Short line",median_words:"Median words",explains:"Explanation",canned:"Cliché",mild:"Mild",strong:"Strong"}
+  const stats=table("stats",["Condition","Valid","Excluded","Changed","Uniform","Tied",...Object.values(measures)])
+  $("openings").textContent=""
+  for(const [k,c] of Object.entries(cells)){
+    const counts={first:0,editor:0,tie:0,neither:0,unrated:0}
+    for(const p of deck)if(match(p,k)) counts[verdict(p)]++
+    ballot([k,c.changed,...Object.values(counts)])
+    stats([k,c.valid,c.excluded,c.changed,c.uniform,c.tied,...Object.keys(measures).map(m=>
+      (c.first[m]??"—")+" → "+(c.editor[m]??"—"))])
+    const card=add($("openings"),"article")
+    add(card,"header",k)
+    for(const stream of ["first","editor"])add(card,"p",stream+" · "+(c[stream].openings.map(([s,n])=>s+" × "+n).join(", ")||"—"))
+  }
+}
+for(const k of Object.keys(cells))add($("cell"),"option",k)
+function inspect(){
+  const filter=$("filter").value
+  const items=pools.filter(p=>match(p,$("cell").value)&&({All:true,Changed:p.changed,Unchanged:p.pick!==null&&!p.changed,
+    Excluded:p.pick===null,Rated:!!votes[p.id]})[filter])
+  const n=items.length, j=Math.max(1,Math.min(n,Math.floor(Number($("jump").value)||1)))
+  $("jump").value=j
+  $("jump").max=n||1
+  $("prevPool").disabled=j<=1
+  $("nextPool").disabled=j>=n
+  $("count").textContent="of "+n
+  $("inspection").hidden=!n
+  if(!n)return
+  const p=items[j-1]
+  $("info").textContent="Pool "+(pools.indexOf(p)+1)+" · "+p.model+" / "+p.arm+" · T = "+p.temp
+  $("setup").textContent=data.prompts[p.case]
+  $("decision").textContent=p.pick===null?"Excluded. All four takes must be valid.":
+    (p.changed?"Changed · vote "+verdict(p):"Same visible line")+(p.tied?" · shared high score, earliest take wins":"")
+  $("direction").textContent=data.systems[p.arm]
+  $("prior").textContent=""
+  function ref(parent,i){
+    const q=pools[i]
+    add(parent,"p","Pool "+(i+1)+" · "+q.takes[q.pick].text,"note")
+  }
+  if(!p.history.length)add($("prior"),"p","Empty history")
+  p.history.forEach(i=>ref($("prior"),i))
+  $("takes").textContent=""
+  p.takes.forEach((t,i)=>{
+    const card=add($("takes"),"article",undefined,p.pick===i?"chosen":"")
+    add(card,"header","Seed "+t.seed+(i===0?" · first":"")+(p.pick===i?" · editor":""))
+    add(card,"blockquote",t.text)
+    if(t.raw!==t.text){const d=add(card,"details");add(d,"summary","Raw reply");add(d,"pre",t.raw)}
+    if(!t.points){add(card,"p",t.issue||"Pool excluded");return}
+    add(card,"strong",t.total+" points · "+t.words+" words · "+t.cues+"/2 cues")
+    add(card,"p","Opening “"+t.opening+"” · family “"+t.family+"”","note")
+    add(card,"p",Object.entries(t.points).map(([k,v])=>k+" "+(v>0?"+":"")+v).join("  ·  "),"note")
+    if(t.previous!==null){add(card,"b","Last exact reuse");ref(card,t.previous)}
+  })
+}
+for(const k of ["cell","filter"])$(k).onchange=()=>{$("jump").value=1;inspect()}
+$("jump").onchange=inspect
+$("prevPool").onclick=()=>{$("jump").stepDown();inspect()}
+$("nextPool").onclick=()=>{$("jump").stepUp();inspect()}
+function show(){
+  const tab=["results","audit"].includes(location.hash.slice(1))?location.hash.slice(1):"blind"
+  document.querySelectorAll("[data-tab]").forEach(b=>{
+    const on=b.dataset.tab===tab
+    b.setAttribute("aria-pressed",String(on))
+    $(b.dataset.tab).hidden=!on
+  })
+  if(tab==="blind")blind()
+  if(tab==="results")results()
+  if(tab==="audit")inspect()
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{location.hash=b.dataset.tab})
+window.onhashchange=show
+show()
+</script>
+</html>
