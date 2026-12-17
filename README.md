@@ -61,6 +61,20 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-008 — The Fucking Editorial Board
+
+Four rooms, one shared memory of published punchlines. Replay a sealed LAB-007
+run offline and judge the changed picks blind. A separate local music probe
+pairs the question about Eric Clapton’s “Cocaine” with “Wonderful Tonight”.
+Review refusals, evasions and wrong answers separately.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab008 --from-007
+uv run --offline --no-project python -m jarvis.lab008 --probe --audition
+```
+
+[Compare the editors, run both models and verify the recordings](docs/LAB-008.md).
+
 ## JARVIS-LAB-007 — The Writers’ Room
 
 One writer gets four attempts. Four writers get one attempt each. Can the
