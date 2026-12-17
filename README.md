@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-006 — The Department of Fucking Variety
+
+Four takes, one punchline. Compare the first answer against a local editor’s
+pick in a blind A/B review. Inspect every score and the earlier jokes that
+influenced the choice. Try a stock audition or reuse a sealed LAB-005 run
+offline with no new inference.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab006 --audition
+```
+
+[Run, replay and judge the four takes](docs/LAB-006.md).
+
 ## JARVIS-LAB-005 — The Ministry of Originality
 
 Can JARVIS invent a punchline without borrowing one from the prompt?
