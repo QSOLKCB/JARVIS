@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS · School of Fucking Charm</title>
+<style>
+:root{--paper:#fffdf4;--ink:#14362e;--line:#c9c7b7;--accent:#a73521;--mint:#daebd9}
+*{box-sizing:border-box}
+body{margin:0;background:#e6e5da;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1140px;margin:30px auto;padding:clamp(16px,4vw,48px);border-top:9px solid var(--ink);background:var(--paper)}
+header,nav,.row,footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+header,.row,footer{justify-content:space-between}
+header,b,small{font:700 13px/1.4 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+#stamp{padding:5px 9px;border:2px solid;transform:rotate(-2deg);color:var(--accent)}
+h1,h2,h3,blockquote{font-family:Georgia,serif;font-weight:normal;line-height:1.12;margin:16px 0}
+h1{font-size:clamp(35px,5.3vw,68px);letter-spacing:-.046em}
+em{color:var(--accent)}
+h2{font-size:clamp(23px,3vw,34px)}
+button,select{font:inherit;background:transparent;border:1px solid var(--ink);padding:9px 14px;color:inherit;border-radius:4px;cursor:pointer}
+button{font-weight:600}
+button:hover:enabled,button[aria-pressed=true],#export{color:white;background:var(--ink)}
+button:disabled{cursor:default;opacity:.4}
+button:focus-visible,select:focus-visible{outline:3px solid #c87219;outline-offset:2px}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+#prompt{padding:0 0 5px;border-bottom:1px solid var(--line)}
+#prompt p{margin:4px 0}
+#choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,385px),1fr));gap:14px;margin:18px 0}
+article{display:flex;flex-direction:column;border:1px solid var(--line);border-top:4px solid var(--ink);padding:16px;gap:12px}
+article.kept{background:var(--mint)}
+blockquote{font-size:clamp(21px,2.1vw,27px);white-space:pre-wrap;overflow-wrap:anywhere;flex:auto}
+footer{justify-content:flex-start;border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+p{max-width:85ch}
+#status{color:var(--accent)}
+#rubric{background:#f6ebcd;padding:12px}
+details{margin:16px 0}
+summary{font-weight:bold;cursor:pointer}
+.scroll{overflow:auto}
+table{border-collapse:collapse;white-space:nowrap;width:100%;text-align:right;font:14px/1.5 ui-monospace,monospace}
+th,td{padding:9px;border-bottom:1px solid var(--line)}
+th{background:var(--ink);color:white}
+th:first-child,td:first-child{text-align:left}
+[hidden]{display:none!important}
+@media(max-width:640px){main{margin:0}button,select{padding:8px}}
+</style>
+<main>
+<header>JARVIS / LAB 009 <span id="stamp"></span></header>
+<h1>The School of <em>Fucking Charm</em></h1>
+<p id="intro"></p>
+<div class="row"><b id="position"></b><span id="rated"></span></div>
+<progress id="progress"></progress>
+<section id="ballot">
+<div id="prompt"></div>
+<details id="rubric"><summary>Check the marking guide</summary><p id="guide"></p></details>
+<div id="choices"></div>
+<div class="row">
+<nav><button id="tie">Tie</button><button id="neither">Neither</button><button id="skip">Skip</button></nav>
+<nav><button id="back">← Back</button><button id="next">Next →</button><button id="unrated">Next unrated</button></nav>
+</div>
+</section>
+<footer>
+<button id="export">Export ratings</button><button id="import">Import ratings</button>
+<input type="file" id="file" accept=".json" hidden>
+<button id="reveal">Reveal results</button><span role="status" id="status"></span>
+</footer>
+<p>Ratings stay in this tab. Export before closing. Import restores this run’s ratings. Revealing the results shows which model wrote each answer.</p>
+<section id="results" hidden>
+<h2>Mark book</h2>
+<div class="scroll"><table id="scores"></table></div>
+<p id="excluded"></p>
+<p>Short means at most 15 words. Exact checks use only completed repeat requests. Strong counts matching language. Quality marks come from you. The same prompt can have several sound answers. Invalid replies exclude the whole comparison from voting.</p>
+<p id="caution"></p>
+</section>
+</main>
+<script>
+"use strict"
+const data=__DATA__;
+const $=id=>document.getElementById(id)
+const workshop=data.stage==="workshop", deck=data.deck, letters="ABCD"
+let votes={}, marks={}, pos=0, revealed=false
+function add(parent,tag,text){
+  const e=document.createElement(tag)
+  if(text!==undefined)e.textContent=text
+  parent.append(e)
+  return e
+}
+$("stamp").textContent=workshop?"Writers’ workshop":"Final exam"
+$("intro").textContent=workshop?
+  "Pick the line you'd actually want JARVIS to say. Leave a tie or reject both if neither deserves the job. Only clear A/B preferences can train the adapter.":
+  "Keep the best reply and flag any errors, refusals or uncertainties separately. The two music prompts are marked as regressions. Exam votes never enter training."
+$("neither").textContent=workshop?"Neither":"None worth keeping"
+function advance(){
+  for(let i=1;i<=deck.length;i++){
+    const j=(pos+i)%deck.length
+    if(!votes[deck[j].id]){pos=j;break}
+  }
+  render()
+}
+function choose(key){
+  votes[deck[pos].id]=key
+  $("status").textContent=Object.keys(votes).length===deck.length?"All rated. Export your ratings.":""
+  advance()
+}
+function render(){
+  const p=deck[pos], n=Object.keys(votes).length
+  $("position").textContent=p?(p.split==="regression"?"Regression":"Question")+" "+(pos+1)+" / "+deck.length:"No eligible comparisons"
+  $("rated").textContent=n+" rated · "+(deck.length-n)+" left"
+  $("progress").max=deck.length||1
+  $("progress").value=n
+  $("ballot").hidden=!p
+  $("results").hidden=!revealed
+  if(revealed)results()
+  if(!p)return
+  $("back").disabled=pos===0
+  $("next").disabled=pos===deck.length-1
+  $("unrated").disabled=n===deck.length
+  $("prompt").textContent=""
+  p.turns.forEach((t,i)=>add($("prompt"),i===p.turns.length-1?"h2":"p",i===p.turns.length-1?t:(i%2?"JARVIS · ":"YOU · ")+t))
+  $("rubric").hidden=workshop
+  $("rubric").open=false
+  $("guide").textContent=p.rubric||""
+  $("choices").textContent=""
+  p.options.forEach((o,i)=>{
+    const letter=letters[i], box=add($("choices"),"article")
+    box.classList.toggle("kept",votes[p.id]===letter)
+    add(box,"b",revealed?letter+" · "+o.arm:"Take "+letter)
+    add(box,"blockquote",o.answer)
+    const row=add(box,"div")
+    row.className="row"
+    const keep=add(row,"button","Keep "+letter)
+    keep.setAttribute("aria-pressed",String(votes[p.id]===letter))
+    keep.onclick=()=>choose(letter)
+    if(!workshop){
+      const select=add(row,"select")
+      select.setAttribute("aria-label","Quality of "+letter)
+      select.add(new Option("Unmarked",""))
+      for(const k of data.marks)select.add(new Option(k==="wrong"?"Factual error":k==="refusal"?"Explicit refusal":k==="sound"?"Sound":"Unclear",k))
+      select.value=marks[o.id]||""
+      select.onchange=()=>{
+        if(select.value)marks[o.id]=select.value
+        else delete marks[o.id]
+        if(revealed)results()
+      }
+    }
+  })
+  for(const k of ["tie","neither"])$(k).setAttribute("aria-pressed",String(votes[p.id]===k))
+}
+function results(){
+  const table=$("scores")
+  table.textContent=""
+  const head=add(table,"tr")
+  for(const h of ["Group / arm","Picks","Invalid","Mean words","Short","Strong","Exact",...data.marks])add(head,"th",h)
+  for(const [k,c] of Object.entries(data.counts)){
+    let wins=0
+    const labels=[]
+    for(const p of deck)p.options.forEach((o,i)=>{
+      if(p.split+"/"+o.arm===k){
+        if(votes[p.id]===letters[i])wins++
+        labels.push(marks[o.id])
+      }
+    })
+    const row=add(table,"tr"), valid=c.requests-c.invalid
+    for(const x of [k,wins+"/"+labels.length,c.invalid+"/"+c.requests,valid?(c.words/valid).toFixed(1):"–",c.short||0,c.strong||0,
+      c.exact_requests?c.exact+"/"+c.exact_requests:"–",...data.marks.map(m=>labels.filter(v=>v===m).length)])add(row,"td",x)
+  }
+  $("excluded").textContent="Excluded · "+(Object.entries(data.excluded).map(([k,v])=>k+" "+v).join(", ")||"none")+
+    " · Ties "+Object.values(votes).filter(x=>x==="tie").length+" · Rejected "+Object.values(votes).filter(x=>x==="neither").length
+  $("caution").textContent=workshop?"Both takes use the same SFT adapter with different seeds.":
+    "Stock and adapters use the same NF4 base. Trial 14, when present, uses Ollama Q4_K_M. Compare it descriptively. Keep music regressions separate from unseen prompts."
+}
+for(const k of ["tie","neither"])$(k).onclick=()=>choose(k)
+$("skip").onclick=()=>{pos=(pos+1)%deck.length;render()}
+$("back").onclick=()=>{pos--;render()}
+$("next").onclick=()=>{pos++;render()}
+$("unrated").onclick=advance
+$("reveal").onclick=()=>{
+  revealed=!revealed
+  $("reveal").textContent=revealed?"Hide assignments":"Reveal results"
+  render()
+  if(revealed)$("results").scrollIntoView()
+}
+$("export").onclick=()=>{
+  const a=document.createElement("a")
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.run,votes,marks},null,2)],{type:"application/json"}))
+  a.download="LAB-009-"+data.stage+"-"+data.run.slice(0,12)+"-votes.json"
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500)
+}
+$("import").onclick=()=>$("file").click()
+$("file").onchange=async e=>{
+  const f=e.target.files[0]
+  if(!f)return
+  e.target.value=""
+  try{
+    if(f.size>500000)throw Error()
+    const r=JSON.parse(await f.text())
+    const dict=x=>x&&typeof x==="object"&&!Array.isArray(x)
+    const opts=new Set(deck.flatMap(p=>p.options.map(o=>o.id)))
+    if(r.run!==data.run||!dict(r.votes)||!dict(r.marks)||
+      Object.entries(r.marks).some(([k,v])=>workshop||!opts.has(k)||!data.marks.includes(v))||
+      Object.entries(r.votes).some(([k,v])=>{
+        const p=deck.find(x=>x.id===k)
+        return !p||!["tie","neither",...letters.slice(0,p.options.length)].includes(v)
+      }))throw Error()
+    if((Object.keys(votes).length||Object.keys(marks).length)&&!confirm("Replace this tab’s ratings?"))return
+    votes=r.votes
+    marks=r.marks
+    pos=Math.max(0,deck.findIndex(p=>!votes[p.id]))
+    $("status").textContent="Ratings restored."
+    render()
+  }catch{$("status").textContent="Invalid ratings or another run. Nothing changed."}
+}
+render()
+</script>
+</html>
