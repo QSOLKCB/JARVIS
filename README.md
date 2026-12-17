@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-010 — The Rewrite Department
+
+Both takes missed? Write your own punchline. Resume a LAB-009 workshop,
+keep the good takes and teach a separate adapter from your rewrites.
+Compare stock, the original adapter and the new candidates blind.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab010 review
+```
+
+[Review, train and compare the candidates](docs/LAB-010.md).
+The editor works offline and can import your existing workshop votes.
+
 ## JARVIS-LAB-009 — The School of Fucking Charm
 
 Teach a separate Qwen3 adapter when to land a punchline, when to answer
