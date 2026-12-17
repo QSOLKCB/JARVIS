@@ -61,6 +61,18 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-007 — The Writers’ Room
+
+One writer gets four attempts. Four writers get one attempt each. Can the
+same editor find a better punchline? Compare both picks blind, then see
+which writer supplied each line and where different rooms repeated a joke.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab007 --audition
+```
+
+[Run the audition or replay sealed LAB-005 and LAB-006 recordings offline](docs/LAB-007.md).
+
 ## JARVIS-LAB-006 — The Department of Fucking Variety
 
 Four takes, one punchline. Compare the first answer against a local editor’s
