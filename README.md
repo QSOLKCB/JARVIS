@@ -61,6 +61,20 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-009 — The School of Fucking Charm
+
+Teach a separate Qwen3 adapter when to land a punchline, when to answer
+plainly and when to put the jokes away. Start with 80 original lessons,
+choose between fresh replies or reuse LAB-008 votes, then compare the
+models blind on 24 held-out prompts. The two Clapton checks count separately.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab009 plan
+```
+
+[Set up the isolated GPU environment, train and take the exam](docs/LAB-009.md).
+Training is optional. The desktop assistant and its weights stay unchanged.
+
 ## JARVIS-LAB-008 — The Fucking Editorial Board
 
 Four rooms, one shared memory of published punchlines. Replay a sealed LAB-007
