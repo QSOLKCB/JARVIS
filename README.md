@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-015 — The Department of Questionable Taste
+
+You pick the best lines from LAB-014. A separate critic learns your choices.
+The frozen LAB-013 writer gets eight shots at each of 24 fresh setups.
+Pick your favourites blind and see if the critic can beat the original
+judge, first draw, shortest reply and chance.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab015 ballot
+```
+
+[Ballot, training, exam and recovery](docs/LAB-015.md)
+
 ## JARVIS-LAB-014 — The Department of Knowing When to Shut the Fuck Up
 
 > My coffee machine wants me to accept cookies.<br>

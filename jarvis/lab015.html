@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Questionable Taste · JARVIS LAB-015</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f2e7;color:#163430;font:16px/1.5 system-ui,sans-serif;margin:auto;max-width:1080px;padding:24px 4%}
+h1,h2,.line{font:normal 32px/1.12 Georgia,serif;margin:12px 0}h1{font-size:clamp(36px,6vw,64px);letter-spacing:-.04em}
+small,#count,summary{font:600 13px/1.5 monospace;letter-spacing:.05em}p{max-width:810px;margin:10px 0}
+nav,header{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:16px 0}
+header{justify-content:space-between;border-bottom:1px solid #afbaaa;padding-bottom:10px}
+button,.load{background:transparent;color:inherit;border:1px solid #789389;border-radius:6px;font:inherit;padding:8px 14px;cursor:pointer}
+button:hover:enabled,.load:hover{background:#e2ebda}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,.load:focus-within{outline:3px solid #e07823;outline-offset:3px}
+#export,.pick[aria-pressed=true],#pass[aria-pressed=true]{background:#195b49;color:white;border-color:#195b49}
+.load input{position:absolute;width:1px;height:1px;opacity:0}
+#prompt{background:#113b36;color:#fffbea;padding:16px 22px;border-radius:8px;overflow-wrap:anywhere}
+#prompt small{color:#f9c389}#prompt p{font-size:1.16rem}
+#options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.pick{display:flex;align-items:flex-start;text-align:left;padding:16px;background:#fffef9;gap:12px;overflow-wrap:anywhere}
+.pick small{border:1px solid;padding:1px 6px;border-radius:4px}.line{font-size:22px;line-height:1.24;margin:0;white-space:pre-wrap}
+#status{color:#7a3816;font-weight:600}progress{width:100%;accent-color:#195b49;display:block;height:9px}
+#results{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px;text-align:left;border-bottom:1px solid #abbba9}
+summary{cursor:pointer}#count{margin-right:auto}#foot{font-size:14px;border-top:1px solid #afbaaa;padding-top:12px}
+@media(max-width:650px){#options{grid-template-columns:1fr}.line{font-size:19px}body{padding:10px 4%}.pick{padding:12px}}
+</style>
+<body>
+<header><small>JARVIS &nbsp;/&nbsp; LAB 015 &nbsp;/&nbsp; ADELAIDE</small><small id="mode"></small></header>
+<h1>Questionable Taste</h1>
+<p id="intro"></p>
+<nav><button id="export">Export choices</button><label class="load">Import choices<input id="load" type="file" accept=".json"></label>
+<button id="reveal" hidden>Reveal results</button></nav>
+<progress id="bar" aria-label="Cards marked"></progress>
+<nav><span id="count"></span><button id="prev">Previous</button><button id="next">Next</button><button id="skip">Next blank</button></nav>
+<div id="prompt"></div><div id="options"></div>
+<nav><button id="pass">Pass · tie or no keeper</button><button id="clear">Clear choice</button></nav>
+<div id="status" role="status"></div><section id="results" hidden></section>
+<p id="foot">Choose a line with its number key or click it. Use 0 to pass and the arrow keys to move. Choices live in this tab. Export before closing. Import resumes the same run. Model replies may be inaccurate or offensive.</p>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id), deck=data.deck, train=data.kind==="training";
+const options=new Map(deck.map(c=>[c.id,c.options.map(o=>o.id)]));
+let votes={},index=0,revealed=false;
+$("mode").textContent=train?"TRAINING  /  LAB-014 REPLIES":"BLIND EXAM  /  NEW SETUPS";
+$("intro").textContent=train?"Which line would you keep? Your pick teaches the critic to prefer it to every other line on this card. Pass or leave a blank if there’s no clear winner.":"Choose the best reply before revealing any results. Passes and blanks stay out of the scores. These choices are for evaluation only.";
+$("reveal").hidden=train;
+function add(parent,tag,text){
+  const el=document.createElement(tag);el.textContent=text;parent.appendChild(el);return el;
+}
+function table(heads,rows){
+  const t=add($("results"),"table",""),head=add(t,"tr","");
+  heads.forEach(h=>add(head,"th",h));
+  rows.forEach(row=>{const tr=add(t,"tr","");row.forEach(v=>add(tr,"td",v))});
+}
+function review(){
+  const panel=$("results");panel.textContent="";
+  if(!revealed)return;
+  const totals=new Map(),labels=new Map();
+  for(const c of deck){
+    const widths=new Map(c.options.map(o=>[o.id,o.text.trim().split(/\s+/).length]));
+    const winner=votes[c.id],max=Math.max(...widths.values());
+    for(const [name,ids] of Object.entries(c.picks)){
+      if(!totals.has(name))totals.set(name,[0,0,0,0]);
+      const v=totals.get(name);
+      if(winner&&winner!=="pass"){v[0]+=ids.filter(x=>x===winner).length/ids.length;v[1]++}
+      v[2]+=ids.reduce((sum,x)=>sum+widths.get(x),0)/ids.length;
+      v[3]+=ids.filter(x=>widths.get(x)===max).length/ids.length;
+    }
+  }
+  add(panel,"h2","How often did the critic agree with you?");
+  add(panel,"p","Hits use only decisive choices. Random averages the eight original draws. Tied methods split credit. Length and longest include every complete pool. Excluded pools · "+data.excluded.length);
+  table(["Method","Hits / rated","Mean words","Longest"],Array.from(totals,([name,v])=>[name,v[1]?v[0].toFixed(2)+" / "+v[1]:"–",(v[2]/deck.length).toFixed(2),v[3].toFixed(2)]));
+  const c=deck[index];if(!c)return;
+  add(panel,"h2","This card");
+  const number=id=>c.options.findIndex(o=>o.id===id)+1;
+  table(["Method","Line numbers"],Object.entries(c.picks).map(([k,v])=>[k,v.map(number).join(", ")]));
+  for(const item of data.audit){
+    if(!labels.has(item.method))labels.set(item.method,{});
+    const row=labels.get(item.method);
+    for(const [k,v] of Object.entries(item.wins))row[k]=(row[k]||0)+v;
+  }
+  add(panel,"h2","Position check");
+  add(panel,"p","Winning label counts before balancing across rotations. Each line takes each available position equally often. Blank positions are unused.");
+  table(["Method","A","B","C","D","Tie"],Array.from(labels,([k,v])=>[k,...["A","B","C","D","tie"].map(x=>k.endsWith("pair")&&["C","D"].includes(x)?"":v[x]||0)]));
+}
+function select(value){
+  if(!deck.length)return;
+  const key=deck[index].id;
+  if(value)votes[key]=value;else delete votes[key];
+  show();
+}
+function show(message=""){
+  const c=deck[index],n=Object.keys(votes).length,passes=Object.values(votes).filter(x=>x==="pass").length;
+  $("count").textContent=(c?(index+1)+" / "+deck.length:"No eligible cards")+" · "+(n-passes)+" picks · "+passes+" passes · "+(deck.length-n)+" blank";
+  $("bar").max=deck.length||1;$("bar").value=n;
+  $("status").textContent=message||((n===deck.length&&n)?"Finished. Export your choices before closing.":"");
+  $("prev").disabled=!index;$("next").disabled=index>=deck.length-1;$("skip").disabled=n===deck.length;
+  $("pass").disabled=!c;$("clear").disabled=!c||!votes[c.id];$("export").disabled=!n;
+  const prompt=$("prompt"),list=$("options");prompt.textContent=list.textContent="";prompt.hidden=!c;
+  review();if(!c)return;
+  c.turns.forEach((t,i)=>{add(prompt,"small",i%2?"JARVIS":"YOU");add(prompt,"p",t)});
+  c.options.forEach((o,i)=>{
+    const btn=add(list,"button","");btn.className="pick";btn.setAttribute("aria-pressed",String(o.id===votes[c.id]));
+    add(btn,"small",i+1);add(btn,"span",o.text).className="line";btn.onclick=()=>select(o.id);
+  });
+  $("pass").setAttribute("aria-pressed",String(votes[c.id]==="pass"));
+}
+$("prev").onclick=()=>{if(index>0)index--;show()};
+$("next").onclick=()=>{if(index+1<deck.length)index++;show()};
+$("skip").onclick=()=>{for(let k=1;k<=deck.length;k++){const j=(index+k)%deck.length;if(!votes[deck[j].id]){index=j;show();break}}};
+$("pass").onclick=()=>select("pass");$("clear").onclick=()=>select(null);
+document.addEventListener("keydown",ev=>{
+  if(!deck.length||ev.ctrlKey||ev.altKey||ev.metaKey||ev.repeat||ev.target.tagName==="INPUT")return;
+  if(ev.key==="ArrowLeft")$("prev").click();
+  if(ev.key==="ArrowRight")$("next").click();
+  if(ev.key==="0")$("pass").click();
+  if(/^[1-8]$/.test(ev.key)&&deck[index].options[+ev.key-1])select(deck[index].options[+ev.key-1].id);
+});
+$("reveal").onclick=()=>{
+  if(train||(!revealed&&!confirm("Reveal methods and scores? Finish blind voting first.")))return;
+  revealed=!revealed;$("results").hidden=!revealed;$("reveal").textContent=revealed?"Hide results":"Reveal results";show();
+};
+$("export").onclick=()=>{
+  const a=document.createElement("a"),file={kind:data.kind,run:data.run,votes};
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(file)],{type:"application/json"}));
+  a.download="LAB-015-"+data.kind+"-"+data.run.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+function restore(obj){
+  if(!obj||obj.kind!==data.kind||obj.run!==data.run||Object.keys(obj).length!==3||!obj.votes||
+     typeof obj.votes!=="object"||Array.isArray(obj.votes))throw Error("Wrong run or ballot");
+  for(const [key,v] of Object.entries(obj.votes)){
+    if(!options.has(key)||(v!=="pass"&&!options.get(key).includes(v)))throw Error("Invalid vote");
+  }
+  if(Object.keys(votes).length&&!confirm("Replace the current choices?"))return;
+  votes=obj.votes;index=Math.max(0,deck.findIndex(c=>!votes[c.id]));show("Choices restored.");
+}
+$("load").onchange=async function(){
+  const f=this.files[0];this.value="";if(!f)return;
+  try{if(f.size>2000000)throw Error("File too large");restore(JSON.parse(await f.text()))}
+  catch(e){$("status").textContent="Could not import. "+e.message}
+};
+show();
+</script></body></html>
