@@ -109,7 +109,7 @@ def jobs(plan):
             for i in range(plan["seeds"]):
                 key = c.get("group", c.get("draw", c["id"]))
                 seed = int(digest(encode([key, i]))[:8], 16)
-                limit = 128 if c["suite"] in ("swap", "timing") or c["kind"] == "clarify" else 256
+                limit = 128 if c["suite"] in ("swap", "timing") or c["kind"] in ("clarify", "conversation") else 256
                 yield dict(case=c["id"], arm=arm, seed=seed, turns=c["turns"], limit=limit)
         # Score once per model, independently of the number of sampled continuations.
         for g in scenes(TEST, False):

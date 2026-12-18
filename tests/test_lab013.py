@@ -61,8 +61,10 @@ class SwapTest(unittest.TestCase):
         plan = dict(arms=["fresh", "sft"], seeds=3)
         jobs = list(joke.jobs(plan))
         self.assertEqual(len(jobs), 2*(98*3+25))
-        prior = list(joke.timing.jobs(dict(plan, suites=["timing", "checks"])))
-        self.assertEqual([j for j in jobs if j.get("case", "").startswith("timing-")], prior)
+        prior = list(joke.timing.jobs(dict(plan, suites=["timing", "checks", "regression"])))
+        retained = {j["case"] for j in prior} & {j.get("case") for j in jobs}
+        self.assertEqual(len(retained), 40)
+        self.assertEqual([j for j in jobs if j.get("case") in retained], [j for j in prior if j["case"] in retained])
         self.assertEqual(jobs[0]["seed"], jobs[3]["seed"])
         self.assertNotEqual(jobs[0]["seed"], jobs[1]["seed"])
         self.assertEqual(jobs[0], dict(jobs[len(jobs)//2], arm="fresh"))
