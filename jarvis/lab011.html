@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS • Naturalisation Ceremony</title>
+<style>
+*{box-sizing:border-box}body{background:#0c201e;color:#f9f5e7;font:16px/1.5 system-ui;margin:4vh auto;padding:0 4%;max-width:1100px}
+h1{font:normal clamp(34px,5vw,60px)/1.08 Georgia;margin:18px 0}h2{font-size:1.15em;margin:8px 0}
+small,b,summary{color:#f3cb78}small{font:600 13px monospace;letter-spacing:.12em}
+article,details{background:#14332f;padding:18px;border:1px solid #416057;border-radius:12px;margin:15px 0;overflow-wrap:anywhere}
+summary,button,select{cursor:pointer}button,input,select,textarea{font:inherit;color:inherit;background:#092522;border:1px solid #57867b;padding:8px 12px;border-radius:7px;max-width:100%;margin:4px 0}
+button:hover,button.main{background:#acedd2;color:#11281f}button:disabled{opacity:.5;cursor:default}
+label{display:block;margin:8px 0}textarea{display:block;width:100%;resize:vertical}
+nav,.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5em 0 1em}
+#status{color:#ffd798;min-height:1.6em}section{overflow:auto}
+th,td{border-bottom:1px solid #416057;text-align:left;padding:9px}table{border-collapse:collapse;width:100%;font-size:14px}
+</style>
+<body>
+<small>JARVIS &nbsp; / &nbsp; LAB 011 &nbsp; + &nbsp; ADELAIDE</small>
+<h1>The Naturalisation Ceremony</h1>
+<p>Read the situation first. Score each reply independently. Identical replies share a rating. Leave irrelevant qualities blank, especially humour in serious situations.</p>
+<nav><button id="save" class="main">Export ratings</button><label>Import <input id="load" type="file" accept=".json"></label><button id="reveal">Reveal models</button></nav>
+<div id="status" role="status"></div>
+<section id="summary" hidden></section>
+<nav><select id="filter" aria-label="Suite"><option value="">All suites</option></select>
+<button id="back">Previous</button><span id="progress"></span><button id="next">Next</button>
+<button id="unrated">Next unmarked</button><button id="swap" hidden>Other context</button></nav>
+<div id="card"></div>
+<p>Ratings stay in this tab. Export before closing. The pilot has no correct answer key. A difference in wording alone tells us little.</p>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id);
+function add(parent,tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text; parent.appendChild(node); return node;
+}
+function download(name,obj){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+  link.download=name+".json"; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+}
+$("load").onchange=async function(){
+  const file=this.files[0]; this.value="";
+  if(!file)return;
+  try{
+    if(file.size>2000000)throw Error("File too large");
+    restore(JSON.parse(await file.text()));
+  }catch(e){$("status").textContent="Couldn’t import. "+e.message}
+};
+let ratings={}, index=0, revealed=false, deck=data.deck;
+const ids=new Set();
+for(const p of deck)for(const o of p.options)ids.add(o.id);
+for(const suite of new Set(deck.map(p=>p.suite)))add($("filter"),"option",suite);
+function restore(obj){
+  if(!obj||obj.run!==data.run||!obj.ratings||Array.isArray(obj.ratings)||typeof obj.ratings!=="object"
+      ||Object.keys(obj).length!==2)throw Error("Wrong run or file.");
+  for(const [id,row] of Object.entries(obj.ratings)){
+    if(!ids.has(id)||!row||typeof row!=="object"||Array.isArray(row))throw Error("Unknown reply.");
+    for(const [k,n] of Object.entries(row)){
+      if(!data.axes.includes(k)||![0,1,2].includes(n))throw Error("Bad score.");
+    }
+  }
+  if(Object.keys(ratings).length&&!confirm("Replace the current ratings?"))return;
+  ratings=obj.ratings; show();
+}
+function table(title,headers,rows){
+  const section=$("summary");
+  add(section,"h2",title);
+  const t=add(section,"table",""), top=add(t,"tr","");
+  for(const k of headers)add(top,"th",k);
+  for(const row of rows){
+    const tr=add(t,"tr","");
+    for(const value of row)add(tr,"td",value);
+  }
+}
+function update(){
+  const n=Object.values(ratings).filter(r=>Object.keys(r).length).length;
+  $("status").textContent=n+" / "+ids.size+" distinct replies marked · "+data.run.slice(0,12);
+  if(!revealed)return;
+  const summary=$("summary"); summary.textContent="";
+  const counts=[], scores=[];
+  for(const [name,c] of Object.entries(data.counts)){
+    const [suite,arm]=name.split("/"), valid=c.total-c.invalid;
+    counts.push([name,valid+"/"+c.total,valid?(c.words/valid).toFixed(1):"–",
+      c.copy_requests?c.exact+"/"+c.copy_requests:"–",c.copy_requests?c.normalised+"/"+c.copy_requests:"–",
+      c.strong_copy||0,c.strong_other||0,c.complete_pairs?c.unchanged+"/"+c.complete_pairs:"–"]);
+    const marks=[];
+    for(const p of data.deck)if(p.suite===suite)for(const o of p.options)
+      if(o.arms.includes(arm)&&ratings[o.id])marks.push(ratings[o.id]);
+    scores.push([name,...data.axes.map(key=>{
+      const v=marks.filter(m=>key in m).map(m=>m[key]);
+      return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2)+" ("+v.length+")":"–";
+    })]);
+  }
+  table("Human scores · mean (ratings)",["Suite / arm",...data.axes],scores);
+  table("Automatic counts",["Suite / arm","Valid","Mean words","Exact","Normalised","Strong copy","Strong other","Unchanged pairs"],counts);
+  add(summary,"p","Excluded comparisons by suite · "+(Object.entries(data.excluded).map(e=>e.join(" ")).join(", ")||"none"));
+  add(summary,"p","Strong counts replies containing strong language. Exact and normalised counts use completed copy requests. Unchanged compares complete pilot pairs. Partial ratings can cover different prompts.");
+}
+function show(){
+  const p=deck[index], box=$("card"); box.textContent="";
+  $("progress").textContent=deck.length?(index+1)+" / "+deck.length:"No complete comparisons";
+  $("back").disabled=!index; $("next").disabled=index+1>=deck.length;
+  $("unrated").disabled=!deck.length;
+  const other=p&&p.contrast?deck.findIndex(q=>q!==p&&q.contrast===p.contrast):-1;
+  $("swap").hidden=!revealed||other<0;
+  $("swap").onclick=()=>{index=other;show()};
+  update(); if(!p)return;
+  const setup=add(box,"article","");
+  add(setup,"small",(p.suite+" / "+p.kind).toUpperCase());
+  p.turns.forEach((t,i)=>add(setup,"p",(i%2?"JARVIS    ":"YOU    ")+t));
+  add(setup,"b","Review guide · "+p.guide);
+  p.options.forEach((o,i)=>{
+    const a=add(box,"article","");
+    add(a,"small",revealed?o.arms.join(" + "):"REPLY "+String.fromCharCode(65+i));
+    add(a,"p",o.answer);
+    const group=add(a,"div",""); group.className="flex";
+    for(const key of data.axes){
+      const label=add(group,"label",key+" "), select=add(label,"select","");
+      ["–","0 · Miss","1 · Mixed","2 · Works"].forEach((s,j)=>add(select,"option",s).value=j?String(j-1):"");
+      if(ratings[o.id]&&key in ratings[o.id])select.value=ratings[o.id][key];
+      select.onchange=()=>{
+        const r=ratings[o.id]||{};
+        if(select.value==="")delete r[key];else r[key]=Number(select.value);
+        if(Object.keys(r).length)ratings[o.id]=r;else delete ratings[o.id];
+        update();
+      };
+    }
+  });
+}
+$("filter").onchange=function(){deck=data.deck.filter(p=>!this.value||p.suite===this.value);index=0;show()};
+$("back").onclick=()=>{index--;show()};
+$("next").onclick=()=>{index++;show()};
+$("unrated").onclick=()=>{
+  for(let i=1;i<=deck.length;i++){
+    const j=(index+i)%deck.length;
+    if(deck[j].options.some(o=>!Object.keys(ratings[o.id]||{}).length)){index=j;show();return}
+  }
+  $("status").textContent="All replies in this selection have at least one mark.";
+};
+$("save").onclick=()=>download("LAB-011-"+data.run.slice(0,12),{run:data.run,ratings});
+$("reveal").onclick=function(){
+  if(!revealed&&!confirm("Show authors and results? Finish independent ratings first."))return;
+  revealed=!revealed; $("summary").hidden=!revealed;
+  this.textContent=revealed?"Hide models":"Reveal models"; show();
+};
+show();
+</script></body></html>

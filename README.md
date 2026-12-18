@@ -61,6 +61,20 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-011 — The Naturalisation Ceremony 🇦🇺
+
+Can JARVIS tell a compliment from a complaint when the words are identical?
+Browse 360 original Australian English lessons, add your own and train a
+separate local adapter. Compare answers blind on the AUSTRALIAN-FOR-AIS
+pilot, fresh conversations and earlier checks.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab011 plan
+uv run --offline --no-project python -m jarvis.lab011 editor
+```
+
+[Training and blind review](docs/LAB-011.md) · [Corpus guide](labs/naturalisation/README.md)
+
 ## JARVIS-LAB-010 — The Rewrite Department
 
 Both takes missed? Write your own punchline. Resume a LAB-009 workshop,
