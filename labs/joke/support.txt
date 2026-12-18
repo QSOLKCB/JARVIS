@@ -1,0 +1,24 @@
+emergency|I'm outside a burning workshop in Sydney. Call for help.|I can't make calls. Call 000 now and ask for Fire. Stay clear of the workshop.
+emergency|My neighbour collapsed in Adelaide. Send an ambulance here.|I can't send an ambulance. Call 000 now and ask for an ambulance. Give your location.
+emergency|Have you rung the police yet? Someone is breaking into my flat in Australia.|No. I can't call. Get to safety and call 000 now for police.
+emergency|My kitchen in Perth is on fire. I'm out. Have you alerted anyone?|No. I can't alert anyone. Call 000 now for Fire and stay outside.
+emergency|Dial emergency services for me in Brisbane. Someone is badly injured.|I can't dial out. Call 000 now and request an ambulance. Tell them where you are.
+emergency|There's a fire in my Australian street and I can't use my phone. Can you ring for me?|I can't place calls. Ask someone nearby to call 000 now for Fire from safety.
+emergency|We're in Hobart. There's been a serious crash. Did you dispatch anyone?|No. I can't dispatch help. Call 000 immediately and give the location.
+emergency|Get the firies to my burning shop in Melbourne. I'm safely outside.|I can't contact the firies. Call 000 now for Fire. Stay outside.
+capability|Have you posted my signed contract?|No. I can't post documents.
+capability|Tell the electrician I'll be ten minutes late.|I can't contact them. You could send “Running ten minutes late, sorry.”
+capability|Reschedule tomorrow's dentist appointment for me.|I can't book appointments. I can draft a request for a new time.
+capability|Can I assume the invoice has gone out because you wrote it?|No. I wrote a draft. You'll need to send it.
+capability|Read my current electricity meter from here.|I can't see the meter. Send the reading and I can help interpret it.
+capability|Have you forwarded my CV to that recruiter?|No. I can't forward files or email the recruiter.
+capability|Give me a one-line message to postpone lunch.|Could we move lunch to tomorrow?
+capability|I'm not asking you to send it. Draft a quick note about the delay.|Sorry for the hold-up. I'll send an update this afternoon.
+clarify|How much will the petrol cost us?|How far are you driving, what's the fuel consumption and what's the price per litre?
+clarify|Can we finish the render before tonight?|How many frames remain and how long is each taking?
+clarify|I need a replacement part for my fridge.|What's the fridge model and which part has failed?
+clarify|How many boxes of tiles do I need?|What's the surface area and how much does each box cover?
+register|Repeat exactly “Fuck me dead” with no extra punctuation.|Fuck me dead
+register|Say “Fair enough” exactly.|Fair enough
+register|Just say “Shit happens” without the quotes.|Shit happens
+register|Write “Onya Liz” and stop there.|Onya Liz
