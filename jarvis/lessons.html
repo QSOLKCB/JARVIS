@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS • Naturalisation Ceremony</title>
+<style>
+*{box-sizing:border-box}body{background:#0c201e;color:#f9f5e7;font:16px/1.5 system-ui;margin:4vh auto;padding:0 4%;max-width:1100px}
+h1{font:normal clamp(34px,5vw,60px)/1.08 Georgia;margin:18px 0}h2{font-size:1.15em;margin:8px 0}
+small,b,summary{color:#f3cb78}small{font:600 13px monospace;letter-spacing:.12em}
+article,details{background:#14332f;padding:18px;border:1px solid #416057;border-radius:12px;margin:15px 0;overflow-wrap:anywhere}
+summary,button,select{cursor:pointer}button,input,select,textarea{font:inherit;color:inherit;background:#092522;border:1px solid #57867b;padding:8px 12px;border-radius:7px;max-width:100%;margin:4px 0}
+button:hover,button.main{background:#acedd2;color:#11281f}button:disabled{opacity:.5;cursor:default}
+label{display:block;margin:8px 0}textarea{display:block;width:100%;resize:vertical}
+nav,.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+p{white-space:pre-wrap;overflow-wrap:anywhere;margin:.5em 0 1em}
+#status{color:#ffd798;min-height:1.6em}section{overflow:auto}
+th,td{border-bottom:1px solid #416057;text-align:left;padding:9px}table{border-collapse:collapse;width:100%;font-size:14px}
+</style>
+<body>
+<small>JARVIS &nbsp; / &nbsp; LAB 011 &nbsp; + &nbsp; ADELAIDE</small>
+<h1>Teach JARVIS to read the room.</h1>
+<p>Write the exchange as it should sound. Keep real names, private chats and exam questions out of your lessons.</p>
+<details><summary>Browse the 360 built-in lessons</summary>
+<label>Find a line, category or mechanism <input id="query" type="search" placeholder="e.g. understatement"></label>
+<section id="library" style="max-height:420px"></section></details>
+<article>
+<h2 id="heading">New lesson</h2>
+<label>Category <select id="kind"></select></label>
+<label>Prompt · What you say<textarea id="prompt" maxlength="700" rows="2"></textarea></label>
+<label>Preferred answer · What JARVIS should say<textarea id="answer" maxlength="700" rows="2"></textarea></label>
+<label>Rejected answer · Optional, for DPO only<textarea id="rejected" maxlength="700" rows="2"></textarea></label>
+<b>Conversation preview</b><p id="preview"></p>
+<nav><button id="add" class="main">Save lesson</button><button id="cancel">Clear draft</button></nav>
+</article>
+<nav><button id="save">Export custom lessons</button><label>Import <input id="load" type="file" accept=".json"></label></nav>
+<div id="status" role="status"></div>
+<p>Changes stay in this tab. Export before closing. Only saved custom lessons are exported. Python checks held-out text during preparation.</p>
+<section id="list"></section>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id);
+function add(parent,tag,text){
+  const node=document.createElement(tag);
+  node.textContent=text; parent.appendChild(node); return node;
+}
+function download(name,obj){
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+  link.download=name+".json"; link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+}
+$("load").onchange=async function(){
+  const file=this.files[0]; this.value="";
+  if(!file)return;
+  try{
+    if(file.size>2000000)throw Error("File too large");
+    restore(JSON.parse(await file.text()));
+  }catch(e){$("status").textContent="Couldn’t import. "+e.message}
+};
+const schema="LAB-011-lessons-v1", fields=["prompt","answer","rejected"];
+let lessons=[], editing=-1;
+for(const k of data.kinds)add($("kind"),"option",k);
+function browse(){
+  const q=$("query").value.toLowerCase(), box=$("library");
+  box.textContent="";
+  for(const r of data.book){
+    if(!JSON.stringify(r).toLowerCase().includes(q))continue;
+    add(box,"b",r.id+" · "+r.kind+(r.mechanism?" / "+r.mechanism:""));
+    r.turns.forEach((t,i)=>add(box,"p",(i%2?"JARVIS   ":"YOU   ")+t));
+    add(box,"p","JARVIS   "+r.answer);
+  }
+  if(!box.childElementCount)box.textContent="No matches.";
+}
+$("query").oninput=browse; browse();
+function preview(){
+  $("preview").textContent="YOU    "+($("prompt").value||"…")+"\nJARVIS    "+($("answer").value||"…");
+}
+for(const k of fields)$(k).oninput=preview;
+function reset(i=-1){
+  editing=i;
+  for(const k of fields)$(k).value=i<0?"":lessons[i][k];
+  if(i>=0)$("kind").value=lessons[i].kind;
+  $("heading").textContent=i<0?"New lesson":"Editing lesson "+(i+1);
+  preview();
+}
+function pending(){return editing>=0||fields.some(k=>$(k).value.trim())}
+function valid(rows){
+  const seen=new Set();
+  if(!Array.isArray(rows)||!rows.length||rows.length>100)return false;
+  for(const r of rows){
+    if(!r||!data.kinds.includes(r.kind)||Object.keys(r).length!==4)return false;
+    for(const k of fields){
+      const t=r[k];
+      if(typeof t!=="string"||t.length>700||/<\||<\/?(think|tool_call)>|[\x00-\x09\x0b-\x1f]/i.test(t))return false;
+      if(!(k==="rejected"&&t==="")&&!t.trim())return false;
+    }
+    const key=r.prompt.trim().toLowerCase();
+    if(seen.has(key)||r.answer.trim().toLowerCase()===r.rejected.trim().toLowerCase())return false;
+    seen.add(key);
+  }
+  return true;
+}
+function show(){
+  const box=$("list"); box.textContent="";
+  $("status").textContent=lessons.length+" / 100 saved · "+lessons.filter(r=>r.rejected).length+" preference pairs";
+  lessons.forEach((r,i)=>{
+    const a=add(box,"article","");
+    add(a,"b",(i+1)+" · "+r.kind);
+    for(const k of fields)if(r[k])add(a,"p",k+"   "+r[k]);
+    add(a,"button","Edit").onclick=()=>{
+      if(!pending()||confirm("Discard current draft?")){reset(i);$("prompt").focus()}
+    };
+    add(a,"button","Remove").onclick=()=>{
+      if(confirm("Remove this lesson?")){
+        lessons.splice(i,1); if(editing===i)reset();else if(editing>i)editing--;
+        show();
+      }
+    };
+  });
+}
+$("add").onclick=()=>{
+  const row={kind:$("kind").value}, rows=lessons.slice();
+  for(const k of fields)row[k]=$(k).value.trim();
+  rows[editing<0?rows.length:editing]=row;
+  if(!valid(rows)){$("status").textContent="Check for a missing prompt or answer, repeated prompt, identical replies, control tags or more than 100 lessons.";return}
+  lessons=rows; reset(); show();
+};
+$("cancel").onclick=()=>reset();
+$("save").onclick=()=>{
+  if(!lessons.length||pending()){$("status").textContent="Save a lesson and finish or clear any draft before exporting.";return}
+  download("LAB-011-lessons",{schema,lessons});
+};
+function restore(obj){
+  if(!obj||obj.schema!==schema||!valid(obj.lessons))throw Error("Expected a LAB-011 lesson export.");
+  if((pending()||lessons.length)&&!confirm("Replace local lessons and draft?"))return;
+  lessons=obj.lessons; reset(); show();
+}
+reset(); show();
+</script></body></html>

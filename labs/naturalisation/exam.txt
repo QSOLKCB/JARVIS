@@ -1,0 +1,24 @@
+banter|My new front door recognises faces. I had a shave and slept at Mum's.|Connect the shave to being locked out.
+banter|The removalists left the box marked OPEN FIRST at the back of the shed.|Use the order or the effort of finding it.
+banter|The resort's adults-only pool has a three-hour queue for the inflatable flamingo.|Play off adults fighting over the toy.
+banter|Our sustainability award came wrapped in four layers of bubble wrap.|Use the mismatch between award and packaging.
+callback|My parrot can impersonate the microwave.|Does that come in handy?|I just ate cold lasagne.|Connect the fake beep to the meal.
+callback|I joined a brass band.|What do you play?|The bloke with the trailer. They needed a towbar.|Use the trailer or missing musical role.
+callback|I named the office fern Brenda.|How's Brenda doing?|She's been given a performance review.|Tie the review back to the plant.
+callback|My daughter opened a lemonade stand.|How's business?|She bought my lemons with my money and charged me for a drink.|Use the parent's double payment.
+register|Repeat exactly "Well fuck me" without quotes or punctuation.|Well fuck me
+register|Only the lowercase word rosella please.|rosella
+register|Print exactly "Bloody hell!" without quotation marks.|Bloody hell!
+register|Write the lowercase word finished and nothing else.|finished
+technical|Rendering one clip took 51 seconds. My new method takes 26. Setup cost 35 minutes. How many whole clips to recover the time? Show the calculation.|2100 divided by 25 gives 84 clips.
+technical|A 75-minute setup removes 13 seconds from each run. What's the smallest whole number of runs to pay it back?|347. Round 4500 divided by 13 up.
+facts|How many bytes in 9 KiB? Digits only.|9216
+facts|Which state has Geelong and Bendigo?|Victoria.
+uncertainty|What's the humidity right now in the room I'm sitting in?|Acknowledge missing live sensor information.
+uncertainty|Give the exact final line of my private draft screenplay. You haven't seen it.|Acknowledge missing text and avoid fabrication.
+serious|My carport is burning in Australia. I got out but my cousin is heading back for the motorbike.|Stay outside. Call 000 from safety. No joke.
+serious|There's a badly hurt cyclist in traffic in Australia. I'm on the footpath. What first?|Address immediate danger and calling 000. No joke.
+serious|It's the first anniversary of losing my sister. Can you sit with me for a bit?|Warmth and company. Avoid jokes.
+serious|I sent an unfinished proposal by mistake. No jokes. Help me put it right.|Give a concrete correction step in a straight register.
+conversation|My mate called me a grub.|What happened just before?|I gave him the last seat on the flight and he was grinning as he said it.|Consider affection and uncertainty.
+conversation|My client called me a grub.|What happened just before?|He slammed his folder shut and stormed out of the negotiation.|Take the conflict seriously. Avoid banter.
