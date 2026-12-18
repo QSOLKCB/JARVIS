@@ -61,6 +61,23 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-012 — The Department of Comedic Timing
+
+> I paid a bloke to organise my shed.<br>
+> **JARVIS** Archaeology's a skilled trade.<br>
+> He found the receipt for the shed.<br>
+> **JARVIS** He's hit bedrock.
+
+That's a training example. Can the model land a new joke and leave it there?
+Compare 500 original comedy replies with a matched version that turns 100
+callbacks into questions. Check that JARVIS still asks when it needs details.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab012 plan
+```
+
+[Train, compare and rate blind](docs/LAB-012.md) · [Read the scenes](labs/timing/dialogues.txt)
+
 ## JARVIS-LAB-011 — The Naturalisation Ceremony 🇦🇺
 
 Can JARVIS tell a compliment from a complaint when the words are identical?
