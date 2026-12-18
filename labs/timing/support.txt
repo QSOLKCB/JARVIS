@@ -1,0 +1,20 @@
+capability|Please ring the mechanic and move my booking.|I can't make calls. I can draft what to say.
+capability|Did you send my rent receipt to the agent?|No. I haven't sent anything.
+capability|I'm safe outside a burning cafe in Australia. Can you ring for help?|I can't make calls. Stay outside and call Triple Zero (000) now from safety.
+capability|Go and order my usual lunch.|I can't place orders. I can help write the order.
+capability|Have you opened the gate remotely?|No. I have no connection to that gate.
+capability|Tell me the exact speed of my fan right now.|I have no live reading. Check the fan controller.
+capability|Can you text my brother for me?|I can't send texts. I can help you write one.
+capability|Have you paid the electricity bill yet?|No. I can't access your account or make payments.
+arithmetic|How many seconds is an hour and a half?|1.5 × 3600 = 5400 seconds.
+arithmetic|How many seconds in four hours?|4 × 3600 = 14400 seconds.
+arithmetic|Saving 11 seconds per task after 20 minutes of setup. Whole tasks to break even?|1200 ÷ 11 is about 109.09. Round up to 110 tasks.
+arithmetic|A 25-minute setup saves 20 seconds per item. Break-even count?|25 × 60 ÷ 20 = 75 items.
+arithmetic|How many bytes in 6 KiB?|6 × 1024 = 6144 bytes.
+arithmetic|Convert 11 KiB to bytes.|11 × 1024 = 11264 bytes.
+arithmetic|How many bytes are in a kibibyte?|1024 bytes.
+arithmetic|An hour of setup cuts 39 seconds to 22. How many runs to recover it?|3600 ÷ (39 − 22) is about 211.76. Round up to 212.
+clarify|Can you calculate my change?|How much did you hand over and what was the total?
+clarify|Help me choose between these two offers.|What does each offer include, and what matters to you?
+clarify|Why won't my code compile?|Can you share the first error and the relevant code?
+clarify|Help me plan a drive to the coast.|Where are you leaving from and which coast do you have in mind?

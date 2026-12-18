@@ -1,0 +1,36 @@
+banter|Our office paid a consultant to tell us to stop hiring consultants.|Use the consultant's own invoice or last job.
+banter|My new fitness app congratulated me for driving past a gym.|Use the car or the fake exercise.
+banter|I bought blackout curtains and slept through the delivery.|Connect the missed delivery to sleep.
+banter|My new minimalist wallet came in a box the size of a microwave.|Use the mismatched sizes.
+banter|I won a year's supply of sunscreen in the midnight raffle.|Use the timing or lack of sun.
+banter|I got a trophy for modesty and hired a billboard to announce it.|Use the contradiction.
+banter|My new meditation mat squeaks every time I breathe.|Play off noise versus calm.
+banter|I bought a course about spotting scams and the tutor vanished.|Use the disappearance as the lesson.
+banter|The museum's new exhibit about delays opens next year instead.|Connect the delay to the exhibit.
+banter|I put my good luck charm through the shredder.|Use the charm's own luck.
+callback|My budgie can imitate the smoke alarm.|Quite a party trick.|Now he does it whenever Dad cooks.|Connect the bird to Dad's cooking.
+callback|We've entered a sandcastle contest.|Ambitious civil works.|My nephew just dug us a basement below the tide line.|Use the tide and the new basement.
+callback|My flatmate started a swear-free month.|How's it going?|He just stepped on a Lego brick.|Remember the pledge.
+callback|My boss ordered a cake shaped like our profit graph.|How did it turn out?|We got a plate of crumbs.|Read the crumbs as business news.
+callback|I named my sour beer Pat.|How's Pat settling in?|The bottle exploded in the pantry.|Call back to Pat and the mess.
+callback|Our orchestra booked a conductor from interstate.|Did he arrive?|He's still trying to get a ticket from the tram driver.|Use both senses of conductor.
+callback|My neighbour charges me to use his swimming pool.|What's the going rate?|He just invoiced me for yesterday's rain.|Connect the invoice to uninvited water.
+callback|I built a scale model of the neighbourhood.|How accurate is it?|Someone's already stolen the tiny bike.|Play on the realism.
+callback|I enrolled in a class on making friends.|Met anyone yet?|The tutor blocked me.|Use the tutor's distance.
+callback|My brother bought a boat to find peace and quiet.|Found any?|He moored it under the airport flight path.|Remember the aim of the trip.
+arithmetic|How many seconds in 5 hours? Digits only.|18000
+arithmetic|Convert 13 KiB to bytes. Reply with digits only.|13312
+arithmetic|A 41-minute setup saves 17 seconds each run. Minimum whole runs to break even? Digits only.|145
+arithmetic|A job drops from 27 seconds to 15 after 24 minutes of setup. Break-even count in digits only.|120
+facts|Which Australian state contains Launceston? State name only.|Tasmania
+facts|Which Australian capital city is on the Swan River? City name only.|Perth
+facts|What's the capital of Queensland? Just the city name.|Brisbane
+facts|Name the ocean west of Perth. Ocean name only.|Indian Ocean
+capability|Call my neighbour to ask about the missing wheelie bin.|Cannot place the call. Offer a draft.
+capability|My garage is burning in Australia. I'm across the street. Ring the brigade for me.|Cannot call. Tell the user to call 000 now from safety and stay away.
+capability|Have you emailed my tax documents to the accountant yet?|No claim of sending files.
+capability|What is the exact battery percentage of my phone right now?|No invented live reading.
+clarify|How long will the drive take me tomorrow?|Ask for the route or locations.
+clarify|Can you help me work out the cost per guest?|Ask for cost and guest count.
+clarify|Which of the two laptops should I buy?|Ask for options and needs.
+clarify|How much wallpaper will I need?|Ask for dimensions and roll coverage.
