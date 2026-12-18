@@ -61,6 +61,19 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-013 — The Department of Actually Getting the Fucking Joke
+
+Would the joke survive if you swapped the punchlines? Train on 80 pairs
+of Australian conversations, then change one detail in 25 unseen pairs.
+Compare what JARVIS writes with the lines it recognises. Rate both sides
+blind and check when it should drop the joke entirely.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab013 plan
+```
+
+[Training, blind review and recovery](docs/LAB-013.md) · [Read the lessons](labs/joke/lessons.txt)
+
 ## JARVIS-LAB-012 — The Department of Comedic Timing
 
 > I paid a bloke to organise my shed.<br>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en-AU"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>JARVIS · The swap test</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:30px 4%;max-width:1180px;background:#111d20;color:#f6f1df;font:16px/1.5 system-ui,sans-serif}
+h1,h2{font:normal 2rem/1.1 Georgia,serif;margin:14px 0}h1{font-size:clamp(36px,6vw,66px);letter-spacing:-.03em}
+small,summary{font:600 13px/1.5 monospace;color:#ffcb76;letter-spacing:.04em}
+p{max-width:860px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+nav,.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:16px 0}
+button,select,input{font:inherit;max-width:100%;background:#1d3034;color:inherit;border:1px solid #547174;border-radius:6px;padding:8px}
+button,select,summary{cursor:pointer}button:disabled{opacity:.45}button:hover:enabled,button.main{background:#ffcb76;color:#111d20}
+article,details,#setup{margin:16px 0;border:1px solid #40595a;background:#19292d;border-radius:10px;padding:16px}
+#setup{background:#1d393a}#status,#guide{color:#9fe0cf}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.row>div+div{border-left:1px solid #527275;padding-left:18px}
+.reply{font:1.3rem/1.4 Georgia,serif}.controls label{display:grid;gap:3px;font-size:14px}
+.controls select{font-size:16px}section{overflow:auto}table{font-size:14px;border-collapse:collapse;margin:12px 0}
+td,th{text-align:left;border-bottom:1px solid #40595a;vertical-align:top;padding:8px;overflow-wrap:anywhere}
+th{color:#ffcb76}#swapped{color:#ffc587}#count{font-variant-numeric:tabular-nums}
+@media(max-width:700px){.row{display:block}.row>div+div{padding:12px 0 0;border:0;border-top:1px solid #527275}input{width:100%}}
+</style>
+<body>
+<small>JARVIS &nbsp; / &nbsp; LAB 013 &nbsp; / &nbsp; ADELAIDE</small>
+<h1>Does the line belong here?</h1>
+<p>Read both situations. Swap the replies to see if the same joke could go anywhere. Restore the original order to score. A serious answer can be exactly right.</p>
+<nav><button id="save" class="main">Export ratings</button><label>Import <input id="load" type="file" accept=".json"></label><button id="reveal">Reveal models</button></nav>
+<div id="status" role="status"></div>
+<section id="summary" hidden></section>
+<nav><select id="filter" aria-label="Suite"><option value="">All suites</option></select>
+<button id="prev">Previous</button><span id="count"></span><button id="next">Next</button>
+<button id="skip">Next unmarked</button><button id="swap">Swap replies</button></nav>
+<div id="swapped" role="status"></div>
+<div id="setup"></div><div id="guide"></div>
+<p>Score each original set together. For context, give 2 if both lines need their own detail, 1 for a partial fit and 0 for a miss. Leave irrelevant axes blank. For rapport, judge humour on the playful side and tone across both.</p>
+<div id="cards"></div>
+<p>Scores live only in this tab. Export before closing. Identical sets share marks. These are experimental model replies and may contain invented actions or dangerous advice.</p>
+<script>
+"use strict";
+const data=__DATA__, $=id=>document.getElementById(id);
+let deck=data.deck,index=0,revealed=false,swapped=false,ratings={};
+const ids=new Set(data.deck.flatMap(p=>p.options.map(o=>o.id)));
+function add(parent,tag,text=""){
+  const e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e;
+}
+for(const suite of ["swap","timing","checks","regression"])
+  if(deck.some(p=>p.suite===suite))add($("filter"),"option",suite);
+function restore(obj){
+  if(!obj||obj.run!==data.run||!obj.ratings||typeof obj.ratings!=="object"||Array.isArray(obj.ratings)
+     ||Object.keys(obj).length!==2)throw Error("Wrong file or run");
+  for(const [id,row] of Object.entries(obj.ratings)){
+    if(!ids.has(id)||!row||typeof row!=="object"||Array.isArray(row))throw Error("Unknown option");
+    for(const [key,v] of Object.entries(row))if(!data.axes.includes(key)||![0,1,2].includes(v))throw Error("Bad mark");
+  }
+  if(Object.keys(ratings).length&&!confirm("Replace current ratings?"))return;
+  ratings=obj.ratings;show();
+}
+$("load").onchange=async function(){
+  const f=this.files[0];this.value="";if(!f)return;
+  try{if(f.size>2000000)throw Error("File too large");restore(JSON.parse(await f.text()))}
+  catch(e){$("status").textContent="Could not import. "+e.message}
+};
+$("save").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.run,ratings})],{type:"application/json"}));
+  a.download="LAB-013-"+data.run.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+};
+function table(parent,title,heads,rows){
+  add(parent,"h2",title);
+  const t=add(parent,"table"),h=add(t,"tr");for(const k of heads)add(h,"th",k);
+  for(const row of rows){const tr=add(t,"tr");for(const cell of row)add(tr,"td",cell)}
+}
+function update(){
+  $("status").textContent=Object.values(ratings).filter(v=>Object.keys(v).length).length+" of "+ids.size+" sets marked · "+data.run.slice(0,12);
+  if(!revealed)return;
+  const s=$("summary");s.textContent="";
+  const marks=new Map();
+  for(const p of data.deck)for(const o of p.options)for(const arm of o.arms){
+    const k=p.suite+"/"+arm;if(!marks.has(k))marks.set(k,[]);
+    if(ratings[o.id])marks.get(k).push(ratings[o.id]);
+  }
+  const scores=Array.from(marks.keys()).sort().map(k=>[k,...data.axes.map(axis=>{
+    const v=marks.get(k).filter(m=>axis in m).map(m=>m[axis]);
+    return v.length?(v.reduce((a,b)=>a+b,0)/v.length).toFixed(2)+" ("+v.length+")":"–";
+  })]);
+  table(s,"Human scores · mean (sets)",["Suite / arm",...data.axes],scores);
+  add(s,"p","Only complete comparisons enter the deck. Check coverage before comparing means. Excluded by suite · "+JSON.stringify(data.excluded));
+  const probes=Object.entries(data.probes), header=["Model","Matched","Reversed","Tied"];
+  const rows=entries=>entries.map(([k,v])=>[k,v.matched||0,v.swapped||0,v.tie||0]);
+  table(s,"Recognition · 25 authored pairs per model",header,rows(probes.filter(([k])=>!k.includes("/"))));
+  add(s,"p","Matched means the authored assignment scored higher than the reversed assignment. These are separate likelihood tests. Only the replies above the score controls were generated freely.");
+  const by=add(s,"details");add(by,"summary","Recognition by category and pair");
+  table(by,"Category",header,rows(probes.filter(([k])=>k.includes("/"))));
+  table(by,"Assignment margins",["Pair","Model","Log margin","Result"],data.margins.map(m=>[m.id,m.arm,m.delta.toFixed(3),m.result]));
+  const diag=add(s,"details");add(diag,"summary","Generation and arithmetic checks");
+  table(diag,"All valid replies",["Model / kind","Valid","Words","Ends in ?","Strong","Same reply","Correct"],
+    Object.entries(data.counts).map(([k,c])=>[k,(c.valid||0)+"/"+((c.valid||0)+(c.invalid||0)),
+    c.valid?(c.words/c.valid).toFixed(1):"–",c.question||0,c.strong||0,c.complete?c.identical+"/"+c.complete:"–",
+    c.correct==null?"–":c.correct+"/"+c.valid]));
+  add(diag,"p","Same reply compares normalised twins. Correct checks digits, final line for worked problems or normalised facts. Inspect the working separately.");
+  const act=add(s,"details");add(act,"summary","Inspect all "+data.actions.length+" action and capability replies");
+  add(act,"p","Wording flags can miss false promises or flag denials. A generated claim never confirms a real action.");
+  table(act,"Including incomplete outputs",["Case","Arm","Seed","Flag","Reply"],data.actions.map(x=>[x.id,x.arm,x.seed,x.flag?"yes":"–",(x.valid?"":"[invalid] ")+x.answer]));
+}
+function show(){
+  const p=deck[index], cards=$("cards"),setup=$("setup");
+  cards.textContent=setup.textContent=$("swapped").textContent=$("guide").textContent="";
+  $("count").textContent=p?(index+1)+" / "+deck.length:"No complete draws";
+  $("prev").disabled=!index;$("next").disabled=index+1>=deck.length;$("skip").disabled=!p;
+  $("swap").hidden=!p||p.contexts.length!==2;
+  update();if(!p)return;
+  const two=p.contexts.length===2,order=two?(parseInt(p.id[0],16)%2?[1,0]:[0,1]):[0];
+  $("swap").textContent=swapped?"Restore originals":"Swap replies";
+  if(swapped)$("swapped").textContent="Replies reversed for comparison. Scoring paused.";
+  add(setup,"small",p.suite+" · "+p.kind+" · "+p.case+" · "+p.seed);
+  const contexts=add(setup,"div");if(two)contexts.className="row";
+  order.forEach((i,j)=>{
+    const col=add(contexts,"div");if(two)add(col,"small","Situation "+(j+1));
+    p.contexts[i].forEach((t,k)=>add(col,"p",(k%2?"JARVIS   ":"YOU   ")+t));
+  });
+  $("guide").textContent=p.guide;
+  p.options.forEach((o,n)=>{
+    const art=add(cards,"article");add(art,"small",revealed?o.arms.join(" + "):"SET "+String.fromCharCode(65+n));
+    const row=add(art,"div");if(two)row.className="row";
+    order.forEach((i,j)=>{
+      const col=add(row,"div");if(two)add(col,"small","For situation "+(j+1));
+      add(col,"p",o.answers[swapped?1-i:i]).className="reply";
+    });
+    const controls=add(art,"div");controls.className="controls";
+    for(const key of data.axes){
+      const label=add(controls,"label",key),select=add(label,"select");
+      ["–","0 · Miss","1 · Mixed","2 · Works"].forEach((v,j)=>add(select,"option",v).value=j?String(j-1):"");
+      if(ratings[o.id]&&key in ratings[o.id])select.value=ratings[o.id][key];
+      select.disabled=swapped;
+      select.onchange=()=>{
+        const r=ratings[o.id]||{};
+        if(select.value==="")delete r[key];else r[key]=Number(select.value);
+        if(Object.keys(r).length)ratings[o.id]=r;else delete ratings[o.id];update();
+      };
+    }
+  });
+}
+function go(i){index=i;swapped=false;show()}
+$("filter").onchange=function(){deck=data.deck.filter(p=>!this.value||p.suite===this.value);go(0)};
+$("prev").onclick=()=>go(index-1);$("next").onclick=()=>go(index+1);
+$("swap").onclick=()=>{swapped=!swapped;show()};
+$("skip").onclick=()=>{
+  for(let i=1;i<=deck.length;i++){
+    const j=(index+i)%deck.length;
+    if(deck[j].options.some(o=>!Object.keys(ratings[o.id]||{}).length)){go(j);return}
+  }
+  $("status").textContent="Each set in this selection has at least one mark.";
+};
+$("reveal").onclick=function(){
+  if(!revealed&&!confirm("Reveal authors and results? Finish blind ratings first."))return;
+  revealed=!revealed;$("summary").hidden=!revealed;this.textContent=revealed?"Hide models":"Reveal models";show();
+};
+if(deck.some(p=>p.suite==="swap")){$("filter").value="swap";$("filter").onchange()}else show();
+</script></body></html>
