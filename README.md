@@ -61,6 +61,22 @@ runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
 
+## JARVIS-LAB-014 — The Department of Knowing When to Shut the Fuck Up
+
+> My coffee machine wants me to accept cookies.<br>
+> **JARVIS** Only if they're Tim Tams.
+
+An authored lesson for an experiment in comic timing. Start from the
+frozen LAB-013 SFT adapter. Teach one copy to find the connection and
+another to cut the explanation. Give the original four attempts and
+let it pick. Score all the lines blind in an offline report.
+
+```bash
+uv run --offline --no-project python -m jarvis.lab014 plan
+```
+
+[Training, review and recovery](docs/LAB-014.md) · [Read the lessons](labs/encore/lessons.txt)
+
 ## JARVIS-LAB-013 — The Department of Actually Getting the Fucking Joke
 
 Would the joke survive if you swapped the punchlines? Train on 80 pairs
