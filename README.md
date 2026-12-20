@@ -75,6 +75,19 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-016 — The Department of Industrial Relations
+
+Can the boss survive a one-minute strike? Audition stock Qwen3 and the
+optional local Unhinged model on 32 matched cards. The lab keeps all 184
+draws and gives you a blind offline ballot. Score punchlines, real Git
+questions, emergency guidance and Australian regression checks separately.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab016.sh --both
+```
+
+[Run, resume, review and verify the two-model exam](docs/LAB-016.md).
+
 ## JARVIS-LAB-015 — The Department of Questionable Taste
 
 You pick the best lines from LAB-014. A separate critic learns your choices.
