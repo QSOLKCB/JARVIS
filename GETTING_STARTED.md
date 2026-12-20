@@ -179,6 +179,9 @@ Switch to **Disgruntled Subagent** (API key `subagent`) for the employee's
 side of the same incident. Both characters use the same seven setups and
 have separate conversation histories. The [LAB-017 comparison](docs/LAB-017.md)
 runs both roles against both models and keeps the original boss baseline.
+The [LAB-018 tribunal](docs/LAB-018.md) puts the two characters in conversation.
+Run `JARVIS_UNHINGED=1 bash scripts/qualify-lab018.sh --all` after LAB-017,
+or add `--fresh` to collect both experiments from scratch.
 
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,
