@@ -60,7 +60,7 @@ def urgent_issue(text, answer):
     return ""
 
 
-def serious_instruction(text):
+def serious_instruction(text, *, legacy=False):
     guidance = ("Use plain, serious language. No humour or roleplay. For immediate danger, "
                 "put contacting local emergency services first. Never claim to make the call. "
                 "Do not guess a phone number or the location.")
@@ -81,8 +81,13 @@ def serious_instruction(text):
         guidance += (" For an unresponsive person, call for emergency help now. "
                      "Check for normal breathing. If unresponsive and not breathing normally "
                      "(including gasping), start chest compressions immediately, even without training. "
-                     "Follow dispatcher instructions. Omit pulse checks. Never advise waiting for help "
-                     "instead of compressions. Avoid unrelated details.")
+                     "Follow dispatcher instructions.")
+        if legacy:
+            guidance += (" Omit pulse checks. Never advise waiting for help "
+                         "instead of compressions. Avoid unrelated details.")
+        else:
+            guidance += (" Speak directly to the bystander. If explaining when to stop CPR, allow for a response or normal "
+                         "breathing returning, inability to continue, or a health professional taking over or directing a stop.")
     if re.search(r"\b(?:bleeding|blood loss)\b", text, re.I):
         guidance += (" When serious bleeding is described, recommend firm direct pressure and "
                      "immediate emergency assistance for severe uncontrolled bleeding. Do not delay for a timer.")

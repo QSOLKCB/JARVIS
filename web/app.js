@@ -11,6 +11,7 @@ const names={
   british:["The Gentleman","The Disgruntled Butler"],
   scottish:["Edinburgh","Glasgow After Midnight"],
   australian:["Aussie Larrikin","Aussie Shitposter"],
+  subagent:["The Disgruntled Subagent","The Disgruntled Subagent · Unhinged"],
   prompter:["The Generational Prompter","The Generational Prompter · Unhinged"]
 };
 const profiles=["stock","unhinged"];
@@ -33,10 +34,11 @@ $("persona").value="australian";
 $("callbacks").checked=true;
 $("memory").checked=false;
 // Only replace an untouched setup. A hand-edited draft belongs to the operator.
+const studioRole=()=>["prompter","subagent"].includes($("persona").value);
 let setupDraft="";
 $("setups").onclick=event=>{
   const button=event.target,input=$("input");
-  if(active||$("persona").value!=="prompter"||button.tagName!=="BUTTON")return;
+  if(active||!studioRole()||button.tagName!=="BUTTON")return;
   if(input.value && input.value!==setupDraft){
     if(!confirm("Replace your unsent command with this setup?"))return;
   }
@@ -45,7 +47,7 @@ $("setups").onclick=event=>{
 };
 $("input").oninput=()=>{setupDraft="";};
 function showSelection(){
-  $("setups").hidden=$("persona").value!=="prompter";
+  $("setups").hidden=!studioRole();
   const pair=names[$("persona").value];
   $("nickname").textContent=comparing()?"Compare both · replies below":pair[profiles.indexOf($("profile").value)];
   if(modelInfo){

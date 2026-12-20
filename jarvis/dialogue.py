@@ -1,7 +1,7 @@
 """Local turn selection. Only the current utterance can request live context."""
 import re
 
-from . import brevity, capabilities, comedy, context, prompter, runtime as rt
+from . import brevity, capabilities, comedy, context, studio, runtime as rt
 
 # A hardware mention alone (e.g. the price of a GPU) isn't a request to sample it.
 HARDWARE = re.compile(r"\b(?:gpu|cpu|vram|ram|graphics card|system memory|memory usage)\b")
@@ -70,26 +70,28 @@ def route(text, *, boot=False, sarcasm=3, persona=None):
     if CORE.search(line) or CAPABILITY.search(line):
         return "capabilities"
     # A single definition request is sincere. Leave the doubled catchphrase for banter.
-    if persona == "prompter" and re.fullmatch(r"what(?: is|'s) git[?!. ]*", line):
+    if persona in studio.ROLES and re.fullmatch(r"what(?: is|'s) git[?!. ]*", line):
         return "technical"
     if TASK.search(line) or metric_mentioned(line):
         return "technical"
     return "banter" if sarcasm else "direct"
 
 
-def user_message(text, kind):
+def user_message(text, kind, persona=None, arm="D"):
     """Keep the original turn intact in history. Frame a heckle only for generation."""
+    text = studio.scene(text, persona, kind, arm)
     if kind == "banter" and comedy.QUIET.search(text):
         text += "\n\n[Delivery direction] You've been heckled for talking too much. Roast yourself in five words. Stop."
     return {"role":"user", "content":text}
 
 
 def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
-           observation=None, style="concise"):
+           observation=None, style="concise", arm="D"):
     """Return the system prompt and just the sample actually supplied to Ollama."""
     parts = [rt.prompt_for(profanity, persona, serious=kind == "urgent", banter=kind == "banter")]
     if kind == "urgent":
-        return parts[0] + "\n" + comedy.serious_instruction(text), None
+        guidance = comedy.serious_instruction(text, legacy=arm == "A")
+        return parts[0] + "\n" + guidance, None
     sample = None
     if kind == "telemetry":
         sample = context.snapshot() if observation is None else observation
@@ -113,17 +115,23 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
         parts.append(comedy.DELIVERY if style == "concise" else brevity.instruction(verbosity, style=style))
         if comedy.QUIET.search(text):
             parts.append(comedy.QUIET_CUE)
-        elif persona == "prompter" and sarcasm:
-            parts.append(prompter.direction(text, sarcasm))
+        elif persona in studio.ROLES and sarcasm:
+            cue = studio.direction(persona, text, sarcasm, arm)
+            if cue:
+                parts.append(cue)
     else:
         if not sarcasm or kind == "technical":
             parts.append(SARCASM[0])
         if kind == "technical":
-            if persona == "prompter" and re.search(r"\bgit\b", text, re.I) and re.search(
+            if persona in studio.ROLES and re.search(r"\bgit\b", text, re.I) and re.search(
                     r"\b(?:undo|reset|revert)\b", text, re.I):
                 parts.append("Distinguish the last private commit from published history. "
                              "A soft reset moves HEAD and leaves the index and working tree intact. "
                              "No prior staging is needed. Prefer revert for shared history.")
+                if arm != "A":
+                    parts.append("Show git reset --soft HEAD~1 for a private last commit with a parent "
+                                 "and git revert HEAD for a shared last commit with a clean working tree. "
+                                 "Explain how to protect uncommitted work first.")
             parts.append("Answer the actual task first. Keep the details needed for a correct result.")
         parts.append(brevity.instruction(verbosity, boot=kind == "greeting", style=style, banter=False))
         if kind == "greeting":

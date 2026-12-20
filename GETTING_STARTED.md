@@ -144,7 +144,7 @@ cannot guarantee correct output.
 | --- | --- |
 | INITIATE CORE | Generated greeting and classical visual boot effect |
 | Model | Stock Qwen3 by default, Unhinged or Compare both when enabled |
-| Personality | Australian, Scottish, British or Generational Prompter with the same Kokoro voice |
+| Personality | Australian, Scottish, British, Generational Prompter or Disgruntled Subagent with the same Kokoro voice |
 | Transmit / Compare | Submit typed text to the selected model or pair |
 | Record / Stop & send | Record one microphone turn and transcribe locally |
 | Interrupt / shut up | Stop audio and request cooperative cancellation |
@@ -174,6 +174,11 @@ buttons only fill the command box. They ask before replacing a draft you edited.
 Try “What is Git? What is Git?” at sarcasm 5 for the meltdown, then “What
 is Git?” once for a definition. Sarcasm 0 turns off the studio jokes.
 The API personality key is `prompter`. Australian remains the dashboard default.
+
+Switch to **Disgruntled Subagent** (API key `subagent`) for the employee's
+side of the same incident. Both characters use the same seven setups and
+have separate conversation histories. The [LAB-017 comparison](docs/LAB-017.md)
+runs both roles against both models and keeps the original boss baseline.
 
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,

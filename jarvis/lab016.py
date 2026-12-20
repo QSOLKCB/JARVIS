@@ -19,7 +19,7 @@ MODELS = {"stock":"qwen3:8b", "unhinged":rt.UNHINGED}
 def sources():
     paths = [PAGE, rt.ROOT/"personalities/butler.txt"]
     paths += [PAGE.with_name(name+".py") for name in (
-        "lab016", "industrial", "prompter", "dialogue", "ghost", "comedy_probe", "comedy", "brevity",
+        "lab016", "industrial", "studio", "prompter", "dialogue", "ghost", "comedy_probe", "comedy", "brevity",
         "capabilities", "lab003", "runtime", "plain")]
     return {str(p.relative_to(rt.ROOT)):rt.digest(p) for p in paths}
 

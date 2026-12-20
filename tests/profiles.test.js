@@ -184,3 +184,26 @@ test("studio setups edit the chat draft, never submit or launch operations",asyn
   expect(calls[2][0]).toBe("/api/compare");
   expect(calls[2][1]).toMatchObject({persona:"prompter",memory:false});
 });
+
+test("Disgruntled Subagent uses studio drafts and a fresh callback channel",async()=>{
+  const {node,vm,calls}=await dashboard();
+  node("persona").value="prompter";
+  node("persona").onchange();
+  await vm.send(vm.start(),"Swarm it!");
+  node("persona").value="subagent";
+  node("persona").onchange();
+  expect(node("nickname").textContent).toBe("The Disgruntled Subagent");
+  expect(node("setups").hidden).toBe(false);
+  const input=node("input");
+  input.value="";
+  input.focus=()=>{};
+  const text="What is Git? What is Git?";
+  node("setups").onclick({target:{tagName:"BUTTON",value:text}});
+  expect(input.value).toBe(text);
+  expect(calls.length).toBe(1);
+  await vm.send(vm.start(),input.value);
+  expect(calls.at(-1)[1]).toMatchObject({text,persona:"subagent",profile:"stock",recent:[],memory:false});
+  node("profile").value="compare";
+  node("profile").onchange();
+  expect(node("unhingedTitle").textContent).toContain("Disgruntled Subagent");
+});

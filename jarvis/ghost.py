@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import urllib.request
 from contextlib import closing
-from . import runtime as rt, context, plain, brevity, comedy, dialogue, prompter
+from . import runtime as rt, context, plain, brevity, comedy, dialogue, studio
 
 HISTORY = rt.ASSETS / "conversation.sqlite3"
 REGISTRY = threading.Lock()
@@ -119,10 +119,10 @@ def turn_kind(c):
     return dialogue.route(c["text"],boot=c["boot"],sarcasm=c["sarcasm"],persona=c["persona"])
 
 
-def prompt_context(c, kind, *, style="concise", mode="user_only", observation=None):
+def prompt_context(c, kind, *, style="concise", mode="user_only", observation=None, arm="D"):
     return dialogue.system(c["text"], kind, persona=c["persona"], profanity=c["profanity"],
                            sarcasm=c["sarcasm"], verbosity=c["verbosity"], style=style,
-                           memory=c["memory"] and mode!="isolated", observation=observation)
+                           memory=c["memory"] and mode!="isolated", observation=observation, arm=arm)
 
 
 def prompt(c,*,style="concise"):
@@ -170,17 +170,17 @@ def conditioning(path=None, mode="user_only", bucket=DEFAULT_SCOPE, *, callbacks
 def token_budget(c,*,style="concise"):
     return brevity.budget(c["verbosity"],c["think"],style=style)
 
-def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None,compare_models=False):
+def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed=None,compare_models=False,arm="D"):
     kind=turn_kind(c)
     serious=kind=="urgent"
-    system,observation=prompt_context(c,kind,style=style,mode=mode,observation=observation)
+    system,observation=prompt_context(c,kind,style=style,mode=mode,observation=observation,arm=arm)
     messages=[{"role":"system","content":system}]
     if not serious:
         if c["memory"]:
             messages+=conditioning(path,mode,scope(c),callbacks=c["callbacks"],kind=kind)
         elif c["callbacks"] and mode!="isolated":
             messages+=callback_quotes(c["recent"],kind)
-    messages.append(dialogue.user_message(c["text"],kind))
+    messages.append(dialogue.user_message(c["text"],kind,c["persona"],arm))
     options=rt.sampling_options(0 if serious else c["profanity"],c["think"],token_budget(c,style=style))
     if compare_models:
         options["top_k"]=20
@@ -195,7 +195,7 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
     # Screen complete lines before any delta reaches speech, callbacks or storage.
     # Other personalities keep their normal incremental banter.
     kind = turn_kind(c)
-    held = kind == "urgent" or (kind == "banter" and c["persona"] == "prompter")
+    held = kind == "urgent" or (kind == "banter" and c["persona"] in studio.ROLES)
     args = dict(mode=mode, observation=observation, style=style, seed=seed, compare_models=compare_models)
     if not held:
         yield from _generate(c, event, path, trace=trace, persist=persist, **args)
@@ -214,7 +214,7 @@ def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,pers
             yield end
             return
         answer = "".join(f["text"] for f in frames[:-1]).strip()
-        issue = prompter.blocked(c["persona"], kind, c["text"], answer)
+        issue = studio.blocked(c["persona"], kind, c["text"], answer)
         if not issue:
             break
     if event.is_set():
@@ -240,7 +240,7 @@ def _generate(c,event,path=None,*,mode,trace,observation,persist,style,seed,comp
     payload,observation=prepare(c,path,mode,observation,style=style,seed=seed,compare_models=compare_models)
     kind=turn_kind(c)
     if take:
-        payload["messages"][0]["content"] += "\n" + prompter.TAKES[take]
+        payload["messages"][0]["content"] += "\n" + studio.TAKES[take]
     if trace is not None:
         trace.update(route=kind,payload=payload,observation=observation,model_digest=identity,raw_answer="")
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),
