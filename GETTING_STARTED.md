@@ -183,6 +183,11 @@ The [LAB-018 tribunal](docs/LAB-018.md) puts the two characters in conversation.
 Run `JARVIS_UNHINGED=1 bash scripts/qualify-lab018.sh --all` after LAB-017,
 or add `--fresh` to collect both experiments from scratch.
 
+With a completed LAB-018 run, use its printed directory in
+`bash scripts/qualify-lab019.sh --all --source evidence/lab018-YOUR-RUN`.
+[LAB-019](docs/LAB-019.md) checks the nested archives, compares endings
+for every cast and prints the commands for blind review and scoring.
+
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,
 including its one retry for rejected Prompter lines. A withheld line is
