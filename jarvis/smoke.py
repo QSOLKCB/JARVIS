@@ -25,6 +25,14 @@ def require_country(text, stage):
     if "country" not in words(text).split():
         raise RuntimeError(f"{stage} missing required word: country")
 
+def speech_task(text):
+    # Both CPU checks need the same audible word, even if a small model would
+    # otherwise paraphrase "country" as "nation". Leave the summary to the model.
+    require_fixture_transcript(text)
+    return (f"Speech: {text}\n\n"
+            "Summarise the message of this speech in one short sentence. "
+            'Begin your sentence with the exact words "Your country".')
+
 def fixture_bytes():
     data = FIXTURE.read_bytes()
     blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
@@ -51,13 +59,8 @@ def smoke():
         text = rt.transcribe((out / "input.wav").read_bytes())
         times["transcribe_seconds"] = time.monotonic() - start
         (out / "transcription.txt").write_text(text + "\n")
-        require_fixture_transcript(text)
+        task = speech_task(text)
         stage = "chat"
-        # Put the lexical constraint last. Small models otherwise paraphrase
-        # "country" as "nation", leaving no common word for the audio check.
-        task = (f"Speech: {text}\n\n"
-                "Summarise the message of this speech in one short sentence. "
-                'Begin your sentence with the exact words "Your country".')
         start = time.monotonic()
         answer = rt.chat(task, profanity=0, greedy=True)
         times["chat_seconds"] = time.monotonic() - start
