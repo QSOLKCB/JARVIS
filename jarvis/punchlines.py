@@ -241,7 +241,7 @@ def score(page,keys,aliases,records,votes,section="all"):
     result = dict(run=page["run"])
     if section!="controls":
         check(pairs<=set(marks),"Finish the pair ballot. Use Skip for abstentions.")
-        result["unique_votes"] = Counter(marks[k] for k in pairs)
+        result["unique_votes"] = Counter(marks[k] for k in sorted(pairs))
         result["casts"] = {}
         for cast in ("all",*t.CASTS):
             comparisons = result["casts"][cast] = {}
