@@ -199,6 +199,12 @@ Open the new report before printing any transcripts. Vote on pairs of
 scenes and export your ballot before closing the tab. Review the archived
 controls separately.
 
+For [LAB-022](docs/LAB-022.md), point the new runner at the sealed LAB-021
+directory with `JARVIS_UNHINGED=1 bash scripts/qualify-lab022.sh --all --source /path/to/lab021-full`.
+Both local critics run automatically. You can leave the old ballot unfinished.
+The terminal shows the cast results and the new offline report offers up to
+twelve optional comparisons.
+
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,
 including its one retry for rejected Prompter lines. A withheld line is

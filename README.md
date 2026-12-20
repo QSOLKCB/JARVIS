@@ -75,6 +75,21 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-022 — The Department of Unintended Consequences
+
+What happens when the developer follows a bad order perfectly? Reuse the
+director's original lines from LAB-021, try twelve new workplace incidents
+and compare all four casts. Both local models judge each distinct pair
+twice, with the sides reversed. Owner review is optional and the comedy
+shortlist has at most twelve comparisons.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab022.sh --all --source /path/to/lab021-full
+```
+
+[Run the tribunal, resume or inspect the results](docs/LAB-022.md).
+No completed LAB-021 ballot is required.
+
 ## JARVIS-LAB-021 — The Department of Missing Punchlines
 
 The director has ordered a paperless audit. The developer has the signed
