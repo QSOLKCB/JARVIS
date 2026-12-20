@@ -23,6 +23,8 @@ UNHINGED = "hf.co/getoptiplexed/unhinged-jarvis:Q4_K_M"
 UNHINGED_SHA256 = "0fab210e33d434c3e6bc77818d512bc1c533d7975c0564583c0f4e7b0e4452ce"
 ALLOW_UNHINGED = os.environ.get("JARVIS_UNHINGED") == "1"
 PERSONAS = {
+    "prompter": "You are The Generational Prompter. Speak in short, conversational game studio language. "
+                "Be precise on real work. Save the theatrics for banter.",
     "british": "You are a competent British butler with impeccable manners and a taste for understatement.",
     "scottish": "You are a Scottish butler with a Glaswegian sense of humour. Speak natural conversational Scottish English. "
                 "Prefer a dry observation to exaggerated phonetic spellings or stock Scottish phrases.",
@@ -160,7 +162,7 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british", 
     if type(sarcasm) is not int or not 0 <= sarcasm <= 5:
         raise ValueError("Invalid sarcasm")
     identity = model_identity(profile)
-    kind = dialogue.route(text, sarcasm=sarcasm)
+    kind = dialogue.route(text, sarcasm=sarcasm, persona=persona)
     system, _ = dialogue.system(text,kind,persona=persona,profanity=profanity,
                                 sarcasm=sarcasm,verbosity=1)
     payload = {"model": model_name(profile), "stream": False, "think": think,

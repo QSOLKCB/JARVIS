@@ -10,7 +10,8 @@ function line(who,text){const p=document.createElement("p");p.textContent=who+":
 const names={
   british:["The Gentleman","The Disgruntled Butler"],
   scottish:["Edinburgh","Glasgow After Midnight"],
-  australian:["Aussie Larrikin","Aussie Shitposter"]
+  australian:["Aussie Larrikin","Aussie Shitposter"],
+  prompter:["The Generational Prompter","The Generational Prompter · Unhinged"]
 };
 const profiles=["stock","unhinged"];
 // Keep only completed, visible exchanges. Never persist this tab's context.
@@ -31,7 +32,20 @@ $("profile").value="stock";
 $("persona").value="australian";
 $("callbacks").checked=true;
 $("memory").checked=false;
+// Only replace an untouched setup. A hand-edited draft belongs to the operator.
+let setupDraft="";
+$("setups").onclick=event=>{
+  const button=event.target,input=$("input");
+  if(active||$("persona").value!=="prompter"||button.tagName!=="BUTTON")return;
+  if(input.value && input.value!==setupDraft){
+    if(!confirm("Replace your unsent command with this setup?"))return;
+  }
+  input.value=setupDraft=button.value;
+  input.focus();
+};
+$("input").oninput=()=>{setupDraft="";};
 function showSelection(){
+  $("setups").hidden=$("persona").value!=="prompter";
   const pair=names[$("persona").value];
   $("nickname").textContent=comparing()?"Compare both · replies below":pair[profiles.indexOf($("profile").value)];
   if(modelInfo){
@@ -81,6 +95,8 @@ $("memory").onchange=$("callbacks").onchange=()=>{
 };
 $("fresh").onclick=$("profile").onchange=$("persona").onchange=()=>{
   if(active)return;
+  if(setupDraft && $("input").value===setupDraft)$("input").value="";
+  setupDraft="";
   $("memory").checked=false;
   clearChannel();
 };
@@ -88,7 +104,7 @@ showSelection();
 void checkProfiles();
 function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("profile").disabled=$("persona").disabled=busy;
   $("boot").disabled=$("memory").disabled=$("callbacks").disabled=busy||comparing();
-  $("fresh").disabled=busy;
+  $("fresh").disabled=$("setups").disabled=busy;
   callbackStatus();
   $("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}

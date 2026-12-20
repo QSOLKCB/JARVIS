@@ -1,7 +1,7 @@
 """Local turn selection. Only the current utterance can request live context."""
 import re
 
-from . import brevity, capabilities, comedy, context, runtime as rt
+from . import brevity, capabilities, comedy, context, prompter, runtime as rt
 
 # A hardware mention alone (e.g. the price of a GPU) isn't a request to sample it.
 HARDWARE = re.compile(r"\b(?:gpu|cpu|vram|ram|graphics card|system memory|memory usage)\b")
@@ -58,7 +58,7 @@ def wants_reading(clause):
     return LIVE.search(clause) or QUERY.search(clause) or shorthand or clause.startswith(("how much ", "how hot "))
 
 
-def route(text, *, boot=False, sarcasm=3):
+def route(text, *, boot=False, sarcasm=3, persona=None):
     if comedy.urgent(text):
         return "urgent"
     if boot:
@@ -69,6 +69,9 @@ def route(text, *, boot=False, sarcasm=3):
     line = " ".join(line.split())
     if CORE.search(line) or CAPABILITY.search(line):
         return "capabilities"
+    # A single definition request is sincere. Leave the doubled catchphrase for banter.
+    if persona == "prompter" and re.fullmatch(r"what(?: is|'s) git[?!. ]*", line):
+        return "technical"
     if TASK.search(line) or metric_mentioned(line):
         return "technical"
     return "banter" if sarcasm else "direct"
@@ -100,6 +103,8 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
         parts.append(capabilities.describe(None, memory=memory, core=bool(CORE.search(text.casefold()))))
     if kind == "banter":
         parts.append(SARCASM[sarcasm])
+        if persona == "prompter" and sarcasm and not comedy.QUIET.search(text):
+            parts.append(prompter.direction(text, sarcasm))
         if sarcasm >= 4 and persona == "australian":
             parts.append("Bring the cheek of an Adelaide shitposter. Skip the obligatory slang.")
         parts.append(
