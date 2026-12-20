@@ -70,3 +70,28 @@ class ServerTests(unittest.TestCase):
             pair.assert_called_once()
             self.assertEqual(pair.call_args.args[0]["persona"],"australian")
             self.assertFalse(ghost.cancel(key))
+
+    def test_studio_is_gated_serial_and_never_invokes_operations(self):
+        import json
+        import uuid
+        from unittest.mock import patch
+        from jarvis import ghost, live_studio, runtime as rt
+        headers = {"Host":f"{HOST}:{PORT}", "Origin":ORIGIN, "X-Jarvis":"1"}
+        obj = {"id":str(uuid.uuid4()), "text":"The paperless office requires printed proof."}
+        def request(data, h=headers):
+            return self.request("POST", "/api/studio", h, json.dumps(data))
+        self.assertEqual(request(obj, dict(headers, Origin="null"))[0], 403)
+        self.assertEqual(request(dict(obj, capability="browser"))[0], 400)
+        with patch.object(rt, "ALLOW_UNHINGED", False):
+            self.assertEqual(request(dict(obj, employee="unhinged"))[0], 503)
+        self.assertIsNotNone(ghost.acquire(obj["id"]))
+        try:
+            self.assertEqual(request(obj)[0], 409)
+        finally:
+            ghost.release(obj["id"])
+        with patch.object(rt, "model_identity", return_value="digest"), patch.object(
+                live_studio, "draw", side_effect=["Print the whole manual.", "We're out of trees."]):
+            status, body = request(obj)
+        self.assertEqual(status, 200)
+        self.assertEqual([json.loads(row)["type"] for row in body.splitlines()], ["scene","scene","done"])
+        self.assertFalse(ghost.cancel(obj["id"]))

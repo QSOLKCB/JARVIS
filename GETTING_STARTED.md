@@ -1,4 +1,4 @@
-# Getting started — JARVIS v0.5.2 candidate
+# Getting started — JARVIS v0.6.0 candidate
 
 Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
 root (except the system package installation). JARVIS uses a browser; it does
@@ -94,7 +94,7 @@ uv run --offline --no-sync python -m jarvis doctor
 uv run --offline --no-sync python -m jarvis serve
 ```
 
-The v0.5.2 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
+The v0.6.0 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
 to reconcile local lock metadata, run `uv lock` in a network-enabled setup
 and inspect the diff before accepting changes; do not use an upgrade flag.
 If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
@@ -163,6 +163,79 @@ thinking off. The API keeps its previous British defaults when no personality is
 preferences, not guaranteed behaviour. The graphics are fictional effects;
 hardware readings are actual sampled telemetry.
 
+### Studio Mode
+
+Start the dashboard with the [existing installation](#1-run-an-existing-installation).
+For all four casts, start the server with `JARVIS_UNHINGED=1` after provisioning
+the optional local model. Open http://127.0.0.1:8765/ and use the **Channel**
+menu in **Operator Channel**.
+
+- **Conversation** keeps the usual single-personality chat. In the live dashboard
+  the Generational Prompter delegates and the Disgruntled Subagent III replies
+  with a concrete cost. The separate **Compare both** view still uses its
+  original paired prompts.
+- **Studio Mode · Director & Subagent** accepts a typed or recorded incident.
+  Try “Management hired a consultant to find out why consultants are so expensive.”
+  Choose the director and employee independently, then **Play scene**.
+- **Studio Mode · Workplace Incidents** adds editable presets. **Generate & play**
+  asks the director model to invent the incident and starts the scene immediately,
+  leaving your draft alone.
+
+| Employee style | Direction |
+| --- | --- |
+| Disgruntled Subagent III | Point out the extra work with dry understatement |
+| Malicious Compliance | Carry out the order literally |
+| Weaponised Specification | Use a loophole to put the inconvenience back on management |
+| Consequence Engine | Show the effect on one object, deadline or resource |
+
+**Executive Cover-Up** adds a third line from the director. Both actors use
+the installed George voice. The speaking line lights up during playback.
+Use **Text only** to skip speech synthesis, or **Interrupt / shut up** to
+stop playback and cancel remaining work. A pending local request may take
+a moment to release. Clear stage removes the visible transcript and replay.
+
+Each scene uses the current incident and accepted lines only. Memory, callbacks,
+thinking and verbosity controls are disabled. The actors receive no tools or
+desktop permissions. The dashboard sends scenes to `POST /api/studio`.
+Recognised technical, capability, telemetry and urgent requests go to isolated
+Stock chat. Sarcasm 0 also selects direct Stock chat and disables generated
+incidents. Try “What is Git?” for a technical reply. Route detection uses
+patterns and can miss a request. Treat the output as experimental.
+
+The director and employee each get up to two local generation attempts per
+line. A weak question can be replaced by a statement. If neither take clears
+the delivery checks, the scene ends with a visible hold. No judge runs in
+the background. The lab archives remain separate and require no migration.
+
+#### Quick live check
+
+Leave the dashboard server running and idle. In a second terminal run
+
+```bash
+(
+  set -e
+  cd ~/JARVIS
+  export OLLAMA_NO_CLOUD=1 JARVIS_MODEL=qwen3:8b JARVIS_UNHINGED=1
+  out="$PWD/evidence/studio-$(date -u +%Y%m%dT%H%M%SZ)"
+  uv run --offline --no-sync python -m jarvis.studio_check --all --voice --output "$out"
+  cd "$out"
+  sha256sum -c SHA256SUMS
+)
+```
+
+This replays one brief across stock-stock, stock-unhinged, unhinged-stock
+and unhinged-unhinged, director first. It checks the roles, observed model
+identities, completion and request counts. The command explicitly saves
+the exchanges and one employee WAV per completed cast in a new private
+directory. A hold or failed check returns a nonzero status. The files remain
+available for inspection. Completion says nothing about comedic quality.
+
+Omit `--all` for Stock only or `--voice` for text only. Add `--cover` for
+the third line. Use `--style literal`, `--style specification` or
+`--style consequence` for a different employee. Use a fresh output path
+for every run. Check microphone input, timing, interruption and the voice
+on your own speakers in the browser.
+
 ### The Generational Prompter
 
 Select **Generational Prompter** under **Personality**. Choose **On company
@@ -175,7 +248,7 @@ Try “What is Git? What is Git?” at sarcasm 5 for the meltdown, then “What
 is Git?” once for a definition. Sarcasm 0 turns off the studio jokes.
 The API personality key is `prompter`. Australian remains the dashboard default.
 
-Switch to **Disgruntled Subagent** (API key `subagent`) for the employee's
+Switch to **Disgruntled Subagent III** (API key `subagent`) for the employee's
 side of the same incident. Both characters use the same seven setups and
 have separate conversation histories. The [LAB-017 comparison](docs/LAB-017.md)
 runs both roles against both models and keeps the original boss baseline.

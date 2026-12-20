@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JARVIS | QSOL-IMC</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><div><small>QSOL-IMC / SOVEREIGN COMMAND INTERFACE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">A CUP OF STFU // 005B</div></header>
+<body><header><div><small>QSOL-IMC / SOVEREIGN COMMAND INTERFACE</small><h1>J.A.R.V.I.S.</h1></div><div class="tag">THE DISGRUNTLED INTELLIGENCE // 006</div></header>
 <main><aside class="systems"><div class="panel-kicker">01 / SYSTEMS</div><h2>MEASURED TELEMETRY</h2><p id="telemetry">Waiting for local telemetry</p><div class="metric"><span>RAM allocation</span><meter id="ramMeter" min="0" max="1" hidden aria-label="Measured RAM usage"></meter></div><p id="gpu">Waiting for GPU telemetry</p><div class="metric"><span>GPU utilisation</span><meter id="gpuMeter" min="0" max="1" hidden aria-label="Measured first GPU utilisation"></meter></div><div class="metric"><span>VRAM allocation</span><meter id="vramMeter" min="0" max="1" hidden aria-label="Measured first GPU memory usage"></meter></div><h2>PERSONALITY</h2>
 <label>Profanity <output id="profanityValue">4</output><input id="profanity" type="range" min="0" max="5" value="4"></label>
 <label>Sarcasm <output id="sarcasmValue">5</output><input id="sarcasm" type="range" min="0" max="5" value="5"></label>
@@ -19,7 +19,27 @@
 <div class="core-controls"><div><div class="panel-kicker">ACTUAL PIPELINE STATE</div><h2 id="state" role="status">IDLE</h2><p id="graphics" role="status"></p></div><button id="boot">INITIATE CORE</button></div>
 <div class="fiction"><h2>SATIRICAL INSTRUMENTS — FICTION</h2><p>AGI status: marketing department</p><p>Operator competence: under investigation</p><p>Blockchain integration: absolutely not</p></div></section>
 <aside class="operator"><div class="panel-kicker">03 / COMMUNICATIONS</div><h2>OPERATOR CHANNEL</h2>
+<label class="mode">Channel
+<select id="mode" autocomplete="off">
+<option value="chat">Conversation</option>
+<option value="scene">Studio Mode · Director &amp; Subagent</option>
+<option value="incidents">Studio Mode · Workplace Incidents</option>
+</select></label>
+<div id="cast" hidden>
 <div class="profiles">
+<label>Director<select id="director" autocomplete="off"><option value="stock">Stock Qwen3</option><option id="directorAlt" value="unhinged" disabled>Unhinged</option></select></label>
+<label>Employee<select id="employee" autocomplete="off"><option value="stock">Stock Qwen3</option><option id="employeeAlt" value="unhinged" disabled>Unhinged</option></select></label>
+</div>
+<label class="mode">Employee style<select id="delivery">
+<option value="disgruntled">Disgruntled Subagent III</option>
+<option value="literal">Malicious Compliance</option>
+<option value="specification">Weaponised Specification</option>
+<option value="consequence">Consequence Engine</option>
+</select></label>
+<div class="switches"><label><input type="checkbox" id="cover"> Executive Cover-Up</label>
+<label><input type="checkbox" id="mute"> Text only</label></div>
+</div>
+<div class="profiles" id="chatControls">
 <label>Model<select id="profile" autocomplete="off">
 <option value="stock">Stock Qwen3</option>
 <option value="unhinged" id="alt" disabled>Unhinged</option>
@@ -28,7 +48,7 @@
 <label>Personality<select id="persona" autocomplete="off">
 <option value="australian" selected>Australian</option><option value="scottish">Scottish</option><option value="british">British</option>
 <option value="prompter">Generational Prompter</option>
-<option value="subagent">Disgruntled Subagent</option>
+<option value="subagent">Disgruntled Subagent III</option>
 </select></label>
 </div>
 <div class="channel-title"><strong id="nickname"></strong><button id="fresh" type="button">New chat</button></div>
@@ -36,6 +56,16 @@
 <p id="comparisonHint" class="muted" hidden>Send one prompt to both models. Results appear below the command bar. Memory and playback stay off.</p>
 <div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Interrupt / shut up</button></aside>
 <section class="command">
+<fieldset id="incidents" hidden>
+<legend>WORKPLACE INCIDENTS / EDIT A BRIEF OR IMPROVISE</legend>
+<button type="button" value="Management allocated $400,000 to a single checkbox.">The checkbox</button>
+<button type="button" value="The anonymous staff survey requires the employee's signature.">Anonymous survey</button>
+<button type="button" value="The paperless office requires printed proof of compliance.">Paperless office</button>
+<button type="button" value="An employee submitted a resignation as a pull request.">Resignation PR</button>
+<button type="button" value="The department that eliminates unnecessary departments requested additional funding.">Budget request</button>
+<button type="button" id="improvise">Generate &amp; play</button>
+<small>Presets fill the draft. Generate &amp; play starts a fresh scene with your director.</small>
+</fieldset>
 <fieldset id="setups" hidden>
 <legend>STUDIO BANTER / CHOOSE A SETUP</legend>
 <button type="button" value="Swarm it! We need a checkbox.">Swarm it!</button>
@@ -47,7 +77,7 @@
 <button type="button" value="The agents just submitted UNIONISATION.md as their first pull request.">UNIONISATION.md</button>
 <small>Pick a setup to edit before sending. Fictional studio, no agents or code execution.</small>
 </fieldset>
-<form id="form"><label for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
+<form id="form"><label id="promptLabel" for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
 <button id="record">Record</button><span id="note" role="status"></span></section>
 <section id="comparison" aria-label="Local model comparison" aria-live="polite" hidden>
 <div class="panel-kicker">SAME PROMPT / NO MEMORY OR PLAYBACK</div>

@@ -4,7 +4,7 @@
 
 *Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-**v0.5.2 candidate — HOW ABOUT A CUP OF STFU?** · Experimental local desktop assistant · Linux x86-64
+**v0.6.0 candidate — THE DISGRUNTLED INTELLIGENCE** · Experimental local desktop assistant · Linux x86-64
 
 [![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
@@ -60,6 +60,23 @@ First-time setup requires internet access and sufficient disk space. Subsequent
 runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm,
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
+
+## JARVIS-006 — The Disgruntled Intelligence
+
+Choose **Studio Mode** in the Operator Channel. Give the director an incident
+and listen to the developer deal with the consequences. Try **Workplace
+Incidents → Anonymous survey**, then switch the employee to **Malicious
+Compliance** and play it again. **Executive Cover-Up** gives the director
+one last chance to make things worse.
+
+Stock Qwen3 plays both roles by default. With the optional model enabled,
+choose either actor independently. George voices both parts and the current
+speaker lights up. Each scene starts fresh, with no saved chat history,
+desktop actions or editorial tribunal. For a one-to-one conversation, choose
+**Disgruntled Subagent III** or **Generational Prompter** in Conversation.
+
+[Try the dashboard and check all four casts](GETTING_STARTED.md#studio-mode).
+The live feature needs no lab archives or ballots.
 
 ## The Generational Prompter
 
@@ -449,6 +466,7 @@ local user and installed applications.
 | 005 — THE PERSONALITY DISORDER | Model and personality selection, isolated memory and paired comparisons |
 | 005A — THE COMEDY INVARIANT | Shorter banter, callbacks and a fresh chat control |
 | 005B — HOW ABOUT A CUP OF STFU? | Context by question, visible routes and shorter banter sign-offs |
+| 006 — THE DISGRUNTLED INTELLIGENCE | Live Studio Mode, independent casting and improvised workplace incidents |
 
 The 002C endurance/attractor investigation is deferred. The same-model critic
 remains research-only; no automatic correction or additional critic latency

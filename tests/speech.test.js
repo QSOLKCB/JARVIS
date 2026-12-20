@@ -7,3 +7,12 @@ test("safety notice and held lines carry no playback text",()=>{
     expect(()=>parseFrame(JSON.stringify({type:"incomplete",reason,memory_saved:true}))).toThrow();
   }
 });
+
+test("Studio frames carry bounded role text, holds never speak",()=>{
+  const f={type:"scene",speaker:"employee",text:"More paperwork, excellent.",profile:"stock",model_digest:"observed"};
+  expect(parseFrame(JSON.stringify(f))).toEqual(f);
+  for(const change of [{speaker:"system"},{text:""},{text:"x".repeat(321)},{profile:"remote"}]){
+    expect(()=>parseFrame(JSON.stringify({...f,...change}))).toThrow();
+  }
+  expect(parseFrame('{"type":"incomplete","reason":"studio_held","memory_saved":false}').text).toBeUndefined();
+});

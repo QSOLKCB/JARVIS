@@ -87,7 +87,30 @@ footer{border-top:1px solid var(--edge);border-bottom:0}
 #fresh{font-size:12px;padding:4px 9px}
 #callbackNote{font-size:12px;margin-left:24px}
 
-#setups{flex:1 0 100%;min-width:0;margin:0;padding:8px 10px;border:1px solid #796039;background:#24190733}
-#setups legend{color:var(--amber);font:600 11px/1.5 monospace;letter-spacing:.08em;max-width:100%}
-#setups button{padding:5px 10px;margin:3px 0;font-size:13px}
-#setups small{display:block;margin-top:4px}
+:is(#setups,#incidents){flex:1 0 100%;min-width:0;margin:0;padding:8px 10px;border:1px solid #796039;background:#24190733}
+:is(#setups,#incidents) legend{color:var(--amber);font:600 11px/1.5 monospace;letter-spacing:.08em;max-width:100%}
+:is(#setups,#incidents) button{padding:5px 10px;margin:3px 0;font-size:13px}
+:is(#setups,#incidents) small{display:block;margin-top:4px}
+
+[hidden]{display:none!important}
+.mode{color:var(--muted);font-size:12px;margin:0 0 8px}
+.mode select{display:block;width:100%;min-width:0;margin-top:3px;padding:7px 3px;color:var(--text)}
+#mode{border-color:#388694;color:var(--cyan)}
+#cast .profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.switches{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;font-size:12px}
+.switches label{margin:0 0 8px}
+#log .scene{border-left:2px solid var(--muted);padding:6px 10px 10px;background:#0a1922}
+#log .director{border-color:var(--amber)}
+#log .employee{border-color:var(--cyan)}
+#log .scene b{display:block;font:11px/1.7 monospace;letter-spacing:.05em;color:var(--muted)}
+#log .director b,#improvise{color:var(--amber)}
+#log .employee b{color:var(--cyan)}
+
+#send{white-space:nowrap}
+@media(min-width:1001px){
+  main:has(#cast:not([hidden])) canvas{height:clamp(300px,40vh,560px)}
+  main:has(#cast:not([hidden])) .operator #log{height:clamp(196px,23vh,340px)}
+  main:has(#cast:not([hidden])) .fiction{display:none}
+}
+#log .scene.speaking{background:#133445;box-shadow:inset 0 0 0 1px #3c6a7f;color:#fff}
+#log .scene.speaking b:before{content:"▶  "}

@@ -1,6 +1,6 @@
 # Roadmap
 
-Current target **v0.5.2 — HOW ABOUT A CUP OF STFU?** (experimental release candidate).
+Current target **v0.6.0 — THE DISGRUNTLED INTELLIGENCE** (experimental release candidate).
 Historical milestones below are implementation milestones, not assertions that
 historical tags were published. Future versions are proposed, subject to evidence
 and owner approval.
@@ -95,12 +95,19 @@ in banter. Review the [paired turns](GETTING_STARTED.md#the-stfu-protocol)
 for timing, actual callbacks, useful technical answers and serious tone.
 The 005 and 005A desktop checks still apply.
 
+## v0.6.0 — JARVIS-006 — THE DISGRUNTLED INTELLIGENCE
+
+Live [Studio Mode](GETTING_STARTED.md#studio-mode) brings the director and
+employee into the dashboard. Try a custom or generated incident, all four
+local casts, voice, interruption and serious routing. Owner listening and
+desktop acceptance remain pending. The proposed monitoring feature
+**The Unsolicited Opinion** is deferred without a version assignment.
+
 ## Proposed subsequent milestones
 
 | Version | Milestone | Scope and admission gate |
 | --- | --- | --- |
 | v0.5.x | JARVIS-005C — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
-| v0.6.0 | JARVIS-006 — THE UNSOLICITED OPINION | Opt-in local monitoring and notifications; bounded polling and clear cancellation |
 | v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
 | v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |
 | v0.9.0 | JARVIS-009 — THE CONVERSATIONAL ATTRACTOR | Revisit deferred 002C; long-duration, task/context and capability-conditioning comparisons |
