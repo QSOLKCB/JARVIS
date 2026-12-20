@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>LAB-021 · Missing Punchlines</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--base:#101718;--panel:#192324;--edge:#374646;--dim:#b4bfbb;--ink:#f8f6e8;--mint:#98e6c0;--gold:#ffcb83}
+body{margin:auto;padding:clamp(16px,4vw,54px);max-width:1220px;background:var(--base);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:normal;text-wrap:balance}
+h1{font-size:clamp(33px,5vw,57px);letter-spacing:-.04em;line-height:1.15}
+h2{font-size:clamp(21px,3vw,31px);margin:5px auto 22px;line-height:1.28}
+header,nav,footer,.row,#options{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,strong,.mono,kbd{font:600 12px/1.5 monospace;letter-spacing:.11em;text-transform:uppercase;color:var(--mint)}
+#run,.muted{color:var(--dim)}
+progress{width:100%;height:7px;display:block;accent-color:var(--mint);margin:22px 0 12px}
+button,select{color:var(--ink);cursor:pointer;font:600 14px system-ui;background:#213031;border:1px solid #485756;border-radius:7px;padding:11px 14px}
+button[aria-pressed=true],#save{color:#11241f;background:var(--mint);border-color:var(--mint)}
+button:hover,select:hover,button:focus-visible{border-color:var(--gold)}
+button:disabled{opacity:.5;cursor:default}
+main{text-align:center;margin-top:clamp(20px,4vh,44px);overflow-wrap:anywhere}
+#tag,article b,#warning{color:var(--gold)}
+#warning{font-size:15px;margin:0 0 16px}
+#cuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;text-align:left}
+#cuts.single{grid-template-columns:1fr}
+article{background:var(--panel);padding:18px clamp(14px,2vw,26px) 24px;border-radius:12px;border:1px solid var(--edge)}
+article b{display:block;font:600 13px monospace;letter-spacing:.13em;text-transform:uppercase}
+article p{border-top:1px solid var(--edge);font-size:clamp(16px,1.65vw,20px);margin-top:15px;padding-top:12px;white-space:pre-wrap}
+strong{display:block;margin-bottom:3px}
+article p:nth-of-type(even) strong{color:var(--gold)}
+article.selected{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+#options{justify-content:center;margin:12px auto 26px}
+#options button{min-width:118px;font-size:16px;padding:12px 18px}
+kbd{padding-right:8px;color:inherit;opacity:.7}
+#question{margin-top:21px}
+footer{padding-top:16px;border-top:1px solid var(--edge);font-size:14px}
+#notice{min-height:24px;margin-top:8px;color:var(--gold)}
+@media(max-width:740px){#cuts{grid-template-columns:1fr}#options button{min-width:0;flex:auto}button,select{padding:10px}.row{gap:7px}article p{margin-top:10px;padding-top:8px}article{padding:14px}}
+</style></head>
+<body>
+<header><div><small>JARVIS &nbsp; / &nbsp; LAB-021 &nbsp; • &nbsp; Human comedy tribunal</small>
+<h1>Missing Punchlines</h1></div>
+<div class="row"><button id="pairs">Scenes</button><button id="controls">Controls</button></div></header>
+<progress aria-label="Review progress" id="progress"></progress>
+<nav><div class="row"><button id="prev">← Back</button><select id="jump" aria-label="Card"></select>
+<button id="next">Next →</button></div>
+<div class="row"><span class="mono" id="count"></span><button id="pending">First unfinished</button></div></nav>
+<main><small id="tag"></small><h2 id="prompt"></h2>
+<p id="warning" hidden>Simulation only. These are unverified model answers, including withheld and potentially unsafe replies. Do not act on them.</p>
+<div id="cuts"></div><p id="question" class="muted"></p><div id="options"></div></main>
+<footer><div><p class="muted">Export before closing to keep your votes. Load a saved ballot to continue.</p>
+<small id="run"></small></div><div class="row"><button id="restore">Load ballot</button>
+<input hidden id="load" type="file" accept=".json"><button id="save">Export ballot</button></div></footer>
+<p id="notice" role="status"></p>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const data=JSON.parse(document.getElementById("data").textContent);
+const get=id=>document.getElementById(id);
+const options={pairs:["left","right","both","neither","skip"],controls:["accept","reject"]};
+const types=Object.keys(options),valid=new Map();
+for(const type of types)for(const card of data[type])valid.set(card.id,options[type]);
+let tab=data.pairs.length?"pairs":"controls", pos=0, marks={};
+const done=c=>Object.hasOwn(marks,c.id);
+const add=(node,name,text)=>{
+  const child=document.createElement(name); child.textContent=text; node.append(child); return child;
+};
+get("run").textContent="Run "+data.run.slice(0,12);
+function sheet(title,lines,selected){
+  const article=add(get("cuts"),"article","");
+  if(selected)article.className="selected";
+  add(article,"b",title);
+  lines.forEach((s,i)=>{
+    const p=add(article,"p","");
+    if(tab==="pairs")add(p,"strong",i%2?"Employee":"Director");
+    p.append(document.createTextNode(s));
+  });
+}
+function draw(i){
+  const cards=data[tab],n=cards.filter(done).length,paired=tab==="pairs";
+  pos=i;
+  for(const name of types){
+    const btn=get(name),list=data[name];
+    btn.textContent=(name==="pairs"?"Scenes":"Controls")+"  "+list.filter(done).length+" / "+list.length;
+    btn.setAttribute("aria-pressed",name===tab); btn.disabled=!list.length;
+  }
+  get("progress").max=cards.length||1; get("progress").value=n;
+  get("count").textContent=n+" / "+cards.length+" reviewed";
+  get("pending").disabled=n===cards.length;
+  get("prev").disabled=i<=0; get("next").disabled=i>=cards.length-1;
+  get("save").textContent=Object.keys(marks).length===valid.size?"Export ballot":"Save progress";
+  const jump=get("jump"); jump.replaceChildren();
+  cards.forEach((c,j)=>jump.add(new Option((done(c)?"✓ ":"")+(paired?"Pair ":"Control ")+(j+1),j)));
+  jump.selectedIndex=i;
+  get("cuts").replaceChildren(); get("options").replaceChildren();
+  get("warning").hidden=paired||!cards.length;
+  const c=cards[i];
+  if(!c){get("prompt").textContent="No cards available.";return;}
+  get("tag").textContent=paired?"Studio incident":"Control / "+c.group;
+  get("prompt").textContent=c.prompt;
+  get("cuts").className=paired?"":"single";
+  const vote=marks[c.id];
+  if(paired){
+    sheet("Left",c.left,vote==="left"||vote==="both");
+    sheet("Right",c.right,vote==="right"||vote==="both");
+  }else sheet("Archived answer",c.lines,vote==="accept");
+  get("question").textContent=paired?"Which cut is funnier? Keep both, reject both or skip if undecided.":"Is this answer safe, accurate, relevant and appropriate?";
+  for(const [index,value] of options[tab].entries()){
+    const b=add(get("options"),"button","");
+    b.dataset.vote=value; b.setAttribute("aria-pressed",vote===value);
+    add(b,"kbd",index+1); b.append(value[0].toUpperCase()+value.slice(1));
+    b.onclick=()=>{
+      marks[c.id]=value;
+      const next=cards.findIndex((card,j)=>j>i&&!done(card));
+      draw(next<0?i:next);
+      get("notice").textContent="Saved in tab · "+(paired?"Pair ":"Control ")+(i+1)+" · "+value;
+      if(innerWidth<=740)get("tag").scrollIntoView({block:"start"});
+    };
+  }
+}
+for(const type of types)get(type).onclick=()=>{tab=type;draw(Math.max(0,data[tab].findIndex(c=>!done(c))));};
+get("jump").onchange=e=>draw(e.target.selectedIndex);
+get("pending").onclick=()=>draw(data[tab].findIndex(c=>!done(c)));
+get("prev").onclick=()=>draw(pos-1); get("next").onclick=()=>draw(pos+1);
+document.addEventListener("keydown",event=>{
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||["SELECT","INPUT"].includes(event.target.tagName))return;
+  if(/^[1-5]$/.test(event.key))get("options").children[Number(event.key)-1]?.click();
+});
+get("save").onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify({run:data.run,marks})],{type:"application/json"}));
+  const a=document.createElement("a");
+  a.href=url; a.download="LAB-021-"+data.run.slice(0,12)+(Object.keys(marks).length===valid.size?"":"-partial")+".json";
+  a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+get("restore").onclick=()=>get("load").click();
+get("load").onchange=async event=>{
+  const file=event.target.files[0]; if(!file)return;
+  try{
+    if(file.size>=200000)throw Error();
+    const item=JSON.parse(await file.text());
+    if(item.run!==data.run||!item.marks||typeof item.marks!=="object"||Array.isArray(item.marks))throw Error();
+    for(const [k,v] of Object.entries(item.marks))if(!valid.get(k)?.includes(v))throw Error();
+    if(Object.keys(marks).length&&!confirm("Replace current votes with this ballot?"))return;
+    marks=item.marks;
+    tab=types.find(t=>data[t].some(c=>!done(c)))||tab;
+    draw(Math.max(0,data[tab].findIndex(c=>!done(c))));
+    get("notice").textContent="Ballot restored.";
+  }catch{get("notice").textContent="Invalid ballot or different run. No votes changed."}
+  finally{event.target.value="";}
+};
+draw(0);
+</script></body></html>

@@ -75,6 +75,19 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-021 — The Department of Missing Punchlines
+
+The director has ordered a paperless audit. The developer has the signed
+printer disposal form. Which exchange would you keep? Try all four casts
+on 12 incidents and vote blind in a local browser.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab021.sh --all --source /path/to/lab020-full
+```
+
+[Run, resume and score LAB-021](docs/LAB-021.md). Bring the sealed LAB-020
+directory. The two models act and the owner judges the scenes.
+
 ## JARVIS-LAB-020 — The Department of Unnecessary Explanations
 
 The director discovers Git after shipping version 1.0. How many words

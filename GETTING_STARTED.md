@@ -193,6 +193,12 @@ fresh dialogue. Use `JARVIS_UNHINGED=1 bash scripts/qualify-lab020.sh --all --so
 Keep the original directory intact. The new run includes an independent
 copy, a resumable local ledger and an offline ballot.
 
+For [LAB-021](docs/LAB-021.md), run
+`JARVIS_UNHINGED=1 bash scripts/qualify-lab021.sh --all --source /path/to/lab020-full`.
+Open the new report before printing any transcripts. Vote on pairs of
+scenes and export your ballot before closing the tab. Review the archived
+controls separately.
+
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,
 including its one retry for rejected Prompter lines. A withheld line is
