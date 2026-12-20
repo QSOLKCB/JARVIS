@@ -288,7 +288,8 @@ if(f.type==="scene"){
 }else if(f.type==="done"){
   done=true;
   $("note").textContent=f.route==="studio"?
-    f.lines+" lines · "+f.draws+" local requests · "+(f.elapsed_ms/1000).toFixed(1)+" s · unsaved":
+    f.lines+" lines · "+(f.held_cover?"Executive Cover-Up withheld · ":"")+
+      f.draws+" local requests · "+(f.elapsed_ms/1000).toFixed(1)+" s · unsaved":
     routeLabel(f)+f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");
 }else throw Error(f.error||"Inference cancelled");}
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}

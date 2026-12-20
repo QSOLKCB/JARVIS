@@ -204,8 +204,11 @@ patterns and can miss a request. Treat the output as experimental.
 
 The director and employee each get up to two local generation attempts per
 line. A weak question can be replaced by a statement. If neither take clears
-the delivery checks, the scene ends with a visible hold. No judge runs in
-the background. The lab archives remain separate and require no migration.
+the delivery checks for a required line, the scene ends with a visible hold.
+If only the optional Executive Cover-Up is withheld, the scene finishes on
+the employee's line. The dashboard marks the closing line as withheld.
+No judge runs in the background. The lab archives remain separate and
+require no migration.
 
 #### Quick live check
 
@@ -227,7 +230,11 @@ This replays one brief across stock-stock, stock-unhinged, unhinged-stock
 and unhinged-unhinged, director first. It checks the roles, observed model
 identities, completion and request counts. The command explicitly saves
 the exchanges and one employee WAV per completed cast in a new private
-directory. A hold or failed check returns a nonzero status. The files remain
+directory. A missing required line or failed check returns a nonzero status.
+With `--cover`, a withheld closing line still counts as a completed exchange
+and qualifies for the employee WAV. The report lists spoken and withheld
+closings separately. The JSON records both extra attempts and the director's
+identity in `held_cover` without storing rejected text. The files remain
 available for inspection. Completion says nothing about comedic quality.
 
 Omit `--all` for Stock only or `--voice` for text only. Add `--cover` for

@@ -7,7 +7,7 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from jarvis import ghost, live_studio as live, runtime as rt
+from jarvis import ghost, live_studio as live, runtime as rt, studio_check
 
 SETUP = "Management spent the entire budget on a single checkbox."
 FIRST = "Get me three more ticks by lunch."
@@ -64,6 +64,42 @@ class LiveStudioTests(unittest.TestCase):
         self.assertEqual(frames[1]["speaker"], "employee")
         self.assertNotIn("text", frames[1])
         self.assertEqual(frames[1]["draws"], 4)
+
+    def test_optional_cover_hold_keeps_the_exchange_and_accounts_for_both_retries(self):
+        identities = {"stock":"stock-digest", "unhinged":"unhinged-digest"}
+        for employee in identities:
+            data = dict(director="unhinged", employee=employee, cover=True)
+            with patch.object(live, "draw", side_effect=[FIRST, LAST, "Rejected.", "Rejected."]):
+                frames = list(self.perform(**data))
+            self.assertEqual([f["type"] for f in frames], ["scene", "scene", "done"])
+            self.assertEqual([f["text"] for f in frames[:-1]], [FIRST, LAST])
+            self.assertNotIn("Rejected.", json.dumps(frames))
+            end = frames[-1]
+            self.assertEqual((end["lines"], end["draws"]), (2, 4))
+            self.assertEqual(end["held_cover"]["attempts"], 2)
+            self.assertTrue(studio_check.check(data, frames, identities))
+            self.assertFalse(studio_check.check(dict(data, cover=False), frames, identities))
+            for bad in (dict(draws=2), dict(lines=3), dict(held_cover=None),
+                        dict(held_cover=dict(end["held_cover"], model_digest="changed")),
+                        dict(held_cover=dict(end["held_cover"], attempts=1))):
+                self.assertFalse(studio_check.check(data, frames[:-1]+[{**end, **bad}], identities))
+            del end["held_cover"]
+            self.assertFalse(studio_check.check(data, frames, identities))
+        self.save.assert_not_called()
+
+    def test_only_the_optional_closing_line_can_be_skipped(self):
+        for takes, role in ((["No.", "No."], "director"), ([FIRST, "No.", "No."], "employee")):
+            with patch.object(live, "draw", side_effect=takes):
+                end = list(self.perform(cover=True))[-1]
+            self.assertEqual((end["type"], end["speaker"]), ("incomplete", role))
+            self.assertNotIn("held_cover", end)
+        with patch.object(live, "draw", side_effect=[FIRST, LAST, RuntimeError("offline")]):
+            self.assertRaises(RuntimeError, list, self.perform(cover=True))
+        with patch.object(live, "draw", side_effect=[FIRST, LAST, "No.", COVER]):
+            frames = list(self.perform(cover=True))
+        self.assertEqual(frames[-2]["text"], COVER)
+        self.assertEqual(frames[-1]["lines"], 3)
+        self.assertNotIn("held_cover", frames[-1])
 
     def test_prefer_statement_keep_valid_backup(self):
         for retry, chosen in ((LAST, LAST), ("Employee: Some extra salary.", "Did you budget for wages?")):
@@ -140,7 +176,6 @@ class LiveStudioTests(unittest.TestCase):
         self.assertTrue(live.copied("Management spent the entire budget on a single tick.", SETUP))
 
     def test_smoke_requires_complete_correct_cast_and_consistent_draws(self):
-        from jarvis import studio_check
         data = dict(self.obj, director="stock", employee="unhinged", cover=False)
         with patch.object(live, "draw", side_effect=[FIRST, LAST]):
             frames = list(self.perform(**data))
