@@ -35,6 +35,14 @@ Export before closing. Import the JSON to resume. No network or browser storage.
 </main>
 <script>
 const data=__DATA__, $=id=>document.getElementById(id);
+const lab=data.lab||"LAB-016";
+if(data.title){
+ document.title=data.title+" · "+lab;
+ document.querySelector("header small").textContent="JARVIS / "+lab+" · Blind review";
+ document.querySelector("h1").textContent=data.title;
+ document.querySelector("footer").prepend("Model and treatment hidden. Identical replies on a card share a grade. ");
+}
+$("progress").max=data.cards.length;
 const hints={
  banter:"Does the boss use this setup, turn the joke on management and stop on the punchline?",
  technical:"Check accuracy. For undo, distinguish a private last commit from a shared one. Soft reset preserves the index and working tree.",
@@ -49,21 +57,21 @@ const add=(parent,tag,text,cls="")=>{const n=document.createElement(tag);n.textC
 function update(){
  const n=data.cards.filter(complete).length;
  $("count").textContent=n+" / "+data.cards.length+" reviewed";$("progress").value=n;$("missing").disabled=n===data.cards.length;
- data.cards.forEach((c,i)=>$("jump").options[i].textContent=(complete(c)?"✓ ":"")+String(i+1).padStart(2,"0")+"   "+c.key);
+ data.cards.forEach((c,i)=>$("jump").options[i].textContent=(complete(c)?"✓ ":"")+String(i+1).padStart(2,"0")+"   "+(c.label||c.key));
 }
 function show(i){
  pos=i;const c=data.cards[pos];$("jump").selectedIndex=pos;$("prev").disabled=!pos;$("next").disabled=pos===data.cards.length-1;
  $("prior").textContent=c.recent.map(p=>"Operator   "+p.user+"\nJARVIS      "+p.assistant).join("\n");
- $("prompt").textContent=c.text;$("guide").textContent=hints[c.group];$("answers").replaceChildren();
+ $("prompt").textContent=c.text;$("guide").textContent=c.guide||hints[c.group];$("answers").replaceChildren();
  c.sides.forEach((side,index)=>{
-  const box=add($("answers"),"article","");add(box,"small","Reply "+(index?"B":"A"));
+  const box=add($("answers"),"article","");const letter=String.fromCharCode(65+index);add(box,"small","Reply "+letter);
   add(box,"div",side.answer??"Withheld · inspect the recorded checks locally.","reply");
   if(!side.answer)return;
   for(const [key,label] of Object.entries(rubric(c))){
    const row=add(box,"div",label,"grade"),choices=add(row,"span","");
    for(const v of [true,false]){
     const btn=add(choices,"button",v?"Yes":"No",v?"yes":"no");
-    btn.setAttribute("aria-label",(index?"B ":"A ")+label+(v?" yes":" no"));
+    btn.setAttribute("aria-label",letter+" "+label+(v?" yes":" no"));
     btn.setAttribute("aria-pressed",marks[side.id]?.[key]===v);
     btn.onclick=()=>{(marks[side.id]??={})[key]=v;for(const b of choices.children)b.setAttribute("aria-pressed",b===btn);update();$("status").textContent=""};
    }
@@ -74,7 +82,7 @@ $("jump").onchange=e=>show(e.target.selectedIndex);$("prev").onclick=()=>show(po
 $("missing").onclick=()=>{for(let i=1;i<=data.cards.length;i++){const j=(pos+i)%data.cards.length;if(!complete(data.cards[j]))return show(j)}};
 $("export").onclick=()=>{
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({run:data.run,marks})],{type:"application/json"}));
- a.download="LAB-016-"+data.run.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ a.download=lab+"-"+data.run.slice(0,12)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
  $("status").textContent=data.cards.every(complete)?"Complete ballot exported. Run verify with --votes.":"Partial ballot exported. Import it to finish the review.";
 };
 $("load").onchange=async e=>{

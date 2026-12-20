@@ -5,7 +5,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
 
-from jarvis import comedy, comedy_probe, ghost, prompter, runtime as rt
+from jarvis import comedy, comedy_probe, ghost, studio, runtime as rt
 
 
 def turn(text, **kwargs):
@@ -44,9 +44,10 @@ class PrompterTests(unittest.TestCase):
             self.assertIsNone(observation)
             self.assertNotIn("tools", payload)
             system, user = payload["messages"]
-            self.assertEqual(user["content"], text)
+            self.assertEqual(user["content"], studio.scene(text, "prompter", "banter", "D"))
+            self.assertEqual(c["text"], text)
             self.assertIn(comedy.DELIVERY, system["content"])
-            matched = [cue for _, cue in prompter.SCENES if cue in system["content"]]
+            matched = [cue for _, _, cue in studio.SCENES if cue in system["content"]]
             self.assertEqual(len(matched), 1, text)
             cues.update(matched)
         self.assertEqual(len(cues), len(deck.values))

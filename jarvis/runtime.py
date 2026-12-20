@@ -23,6 +23,8 @@ UNHINGED = "hf.co/getoptiplexed/unhinged-jarvis:Q4_K_M"
 UNHINGED_SHA256 = "0fab210e33d434c3e6bc77818d512bc1c533d7975c0564583c0f4e7b0e4452ce"
 ALLOW_UNHINGED = os.environ.get("JARVIS_UNHINGED") == "1"
 PERSONAS = {
+    "subagent": "You are The Disgruntled Subagent. Speak in concise, conversational studio language. "
+                "Be precise on real work. Save the theatrics for banter.",
     "prompter": "You are The Generational Prompter. Speak in short, conversational game studio language. "
                 "Be precise on real work. Save the theatrics for banter.",
     "british": "You are a competent British butler with impeccable manners and a taste for understatement.",
@@ -167,7 +169,7 @@ def chat(text, profanity=3, think=False, *, profile="stock", persona="british", 
                                 sarcasm=sarcasm,verbosity=1)
     payload = {"model": model_name(profile), "stream": False, "think": think,
                "messages": [{"role": "system", "content": system},
-                            dialogue.user_message(text,kind)],
+                            dialogue.user_message(text,kind,persona)],
                "options": sampling_options(0 if kind=='urgent' else profanity, think, brevity.budget(1,think))}
     if greedy:
         payload["options"].update(temperature=0.0, seed=42)

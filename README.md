@@ -11,7 +11,7 @@
 JARVIS is a QSOL-IMC parody of cinematic AI dashboards, powered by real local
 language inference, British neural speech and a deliberately excessive classical
 GPU visualisation. The dashboard opens with an Adelaide larrikin running on stock Qwen3.
-Switch to a Scottish or British butler, or try **The Generational Prompter**. All replies come from
+Switch to a Scottish or British butler, or try either side of the fictional game studio. All replies come from
 local inference. Chat has no shell access.
 
 ## Run JARVIS
@@ -74,6 +74,21 @@ This is a fictional studio boss inspired by xQc’s vibe coding streams.
 George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
+
+## JARVIS-LAB-017 — The Incompetence Invariant
+
+Switch to **Disgruntled Subagent** and try the same setup. The boss has
+a vision. The employee has the original ticket.
+
+Compare both roles across six treatments on Stock and Unhinged. The offline
+ballot hides the model and treatment. The lab records 1,704 text draws,
+including the original LAB-016 requests.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab017.sh --both
+```
+
+[Run, resume, score and print the comparison](docs/LAB-017.md).
 
 ## JARVIS-LAB-016 — The Department of Industrial Relations
 
@@ -302,6 +317,7 @@ George remains the speaking voice across all eight.
 | Scottish | Edinburgh | Glasgow After Midnight |
 | Australian | Aussie Larrikin | Aussie Shitposter |
 | Generational Prompter | The Generational Prompter | The Generational Prompter · Unhinged |
+| Disgruntled Subagent | The Disgruntled Subagent | The Disgruntled Subagent · Unhinged |
 
 For **Aussie Shitposter**, [enable the optional local model](GETTING_STARTED.md#optional-unhinged-model)
 and select **Unhinged → Australian**. Try “I've just paid $8.50 for a meat pie

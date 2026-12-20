@@ -1,6 +1,6 @@
 """LAB-016 matched prompts, receipt replay and editorial selection."""
 import re
-from . import comedy, comedy_probe, ghost, plain, prompter, runtime as rt
+from . import comedy, comedy_probe, ghost, plain, prompter, runtime as rt, studio
 from .lab003 import check, digest, encode
 
 PROFILES = ("stock", "unhinged")
@@ -34,7 +34,7 @@ def cases():
     return rows
 
 
-def requests(case, model):
+def requests(case, model, *, arm="A"):
     # Persona and sampling are common. Bind the inspected local model explicitly
     # after constructing the shared messages, so offline replay needs no model.
     c = dict(text=case["text"], persona=case["persona"], profanity=4, sarcasm=5, verbosity=1,
@@ -45,8 +45,9 @@ def requests(case, model):
              profile="stock")
     kind = ghost.turn_kind(c)
     check(kind == ("banter" if case["group"] == "australian" else case["group"]), "Route drift")
-    for i, cue in enumerate(prompter.TAKES if case["group"] == "banter" else ("",)):
-        body, _ = ghost.prepare(c, seed=42+i, observation={})
+    takes = prompter.TAKES if arm == "A" and case["persona"] == "prompter" else studio.TAKES
+    for i, cue in enumerate(takes if case["group"] == "banter" else ("",)):
+        body, _ = ghost.prepare(c, seed=42+i, observation={}, arm=arm)
         body.update(model=model, stream=False)
         if cue:
             body["messages"][0]["content"] += "\n"+cue

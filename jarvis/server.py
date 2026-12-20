@@ -1,7 +1,7 @@
 """Loopback-only HTTP interface; explicit routes, no arbitrary file access."""
 import json
 import threading
-from . import ghost, gpu, broker, intent, prompter
+from . import ghost, gpu, broker, intent, studio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import runtime as rt
 
@@ -109,9 +109,9 @@ class Handler(BaseHTTPRequestHandler):
                                          profile=obj.get("profile","stock"), persona=obj.get("persona","british"),
                                          sarcasm=obj.get("sarcasm",3))
                         result.pop("prompt")
-                        if prompter.blocked(result["persona"], result["route"], obj["text"], result["answer"]):
+                        if studio.blocked(result["persona"], result["route"], obj["text"], result["answer"]):
                             message = ("Response withheld. In an emergency contact local emergency services now."
-                                       if result["route"] == "urgent" else "Repeated line withheld.")
+                                       if result["route"] == "urgent" else "Studio reply withheld.")
                             return self.js(422, {"error": message})
                 finally:
                     ghost.release(key)
