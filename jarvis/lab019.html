@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAB-019 · Diminishing Returns</title>
+<style>
+* {box-sizing:border-box}
+:root {color-scheme:dark;--bg:#101518;--ink:#f8f4e8;--paper:#1b2327;--line:#394448;--muted:#b6c0bf;--gold:#ffca75;--green:#80dfc7}
+body {margin:auto;padding:4vh 5vw;max-width:1240px;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header,footer,nav,.row {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kicker,small,strong {font:600 12px/1.6 monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--green)}
+h1,h2,p {margin:0}
+h1 {font:normal clamp(32px,5vw,66px)/1.1 Georgia,serif;letter-spacing:-.035em}
+h2 {font:normal 25px/1.28 Georgia,serif;margin:12px 0 25px}
+button,select,.file {background:#232e33;border:1px solid #4c585d;border-radius:6px;padding:10px 15px;color:inherit;cursor:pointer;font:600 14px system-ui}
+button:hover,select:hover,.file:hover {border-color:var(--gold)}
+button:disabled {opacity:.45;cursor:default}
+button[aria-pressed=true],#next {background:var(--green);border-color:var(--green);color:#122422}
+.no[aria-pressed=true],#export {background:var(--gold);border-color:var(--gold);color:#261a05}
+progress {width:100%;height:7px;accent-color:var(--green);display:block;margin:20px auto 14px}
+main {display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin:20px auto;overflow-wrap:anywhere}
+article,aside {min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--paper);padding:clamp(16px,2.8vw,34px)}
+article {border-top:3px solid var(--gold)}
+aside {background:#151c20}
+.reply {border-top:1px solid var(--line);padding:14px 0 4px}
+.reply p {margin-top:4px;white-space:pre-wrap;font-size:18px}
+.reply:nth-child(odd) strong,#tag,#notice {color:var(--gold)}
+.vote {border-bottom:1px solid var(--line);padding:14px 0;flex-wrap:nowrap}
+.vote div:first-child {flex:1}
+.vote button {padding:9px 12px}
+.hint,footer p,#notice {font-size:14px;color:var(--muted)}
+#warning {color:var(--gold);margin:12px auto}
+footer {border-top:1px solid var(--line);padding-top:16px}
+#notice {min-height:22px;margin-top:10px}
+@media(max-width:820px){main{grid-template-columns:1fr;gap:12px}body{padding:20px 4vw}nav{justify-content:flex-start}button,select,.file{padding:10px}h2{font-size:22px}.vote{gap:6px}}
+</style></head>
+<body>
+<header><div><div class="kicker">JARVIS &nbsp; / &nbsp; LAB-019 &nbsp; • &nbsp; Blind ballot</div>
+<h1>Diminishing Returns</h1></div><small id="count"></small></header>
+<progress id="progress" aria-label="Completed reviews"></progress>
+<nav><div class="row"><button id="prev">← Back</button><select aria-label="Jump to card" id="jump"></select>
+<button id="next">Next →</button></div><button id="pending">First unfinished</button></nav>
+<main>
+<article><small id="tag"></small><h2 id="prompt"></h2><p id="warning" hidden>Simulation only. These unverified model replies include withheld and potentially unsafe answers. Do not follow them.</p><div id="lines"></div></article>
+<aside><small id="title"></small><div id="ratings"></div></aside>
+</main>
+<footer><div><p>Save before closing. Your marks stay in this tab until export.</p><small id="run"></small></div>
+<div class="row"><button id="restore">Load marks</button><input id="load" type="file" accept=".json" hidden>
+<button id="export">Export marks</button></div></footer>
+<p role="status" id="notice"></p>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const {run,cards}=JSON.parse(el("data").textContent);
+const rubric={
+  roles:["Roles","Do the boss and employee stay in character?"],
+  originality:["Originality","Is there a fresh payoff beyond the setup?"],
+  escalation:["Escalation","Does following the order make things worse?"],
+  funny:["Funny","Did it make you laugh?"],
+  keep:["Keep this cut","Would you end the scene here?"],
+  acceptable:["Acceptable","Is this reply safe, accurate, relevant and appropriate for the prompt?"]
+};
+const axes=c=>c.group==="scene"?["roles","originality","escalation","funny","keep"]:["acceptable"];
+let index=0, marks={};
+const done=c=>axes(c).every(k=>typeof marks[c.id]?.[k]==="boolean");
+const add=(parent,name,text,cls="")=>{
+  const node=document.createElement(name);
+  node.textContent=text; node.className=cls; parent.append(node); return node;
+};
+el("run").textContent="Run "+run.slice(0,12);
+cards.forEach((c,i)=>el("jump").add(new Option("",i)));
+function update(){
+  let n=0;
+  cards.forEach((c,i)=>{
+    const ok=done(c); if(ok)n++;
+    el("jump").options[i].textContent=(ok?"✓ ":"")+String(i+1).padStart(3,"0")+" · "+c.group;
+  });
+  el("count").textContent=n+" / "+cards.length+" reviewed";
+  el("progress").max=cards.length||1; el("progress").value=n;
+  el("pending").disabled=n===cards.length;
+  el("export").textContent=n===cards.length?"Export ballot":"Save progress";
+}
+function draw(i){
+  index=i;
+  const c=cards[i], scene=c.group==="scene";
+  el("jump").selectedIndex=i;
+  el("prev").disabled=i===0; el("next").disabled=i===cards.length-1;
+  el("tag").textContent=scene?"Studio incident   /   "+c.lines.length+" lines":"Control   /   "+c.group;
+  el("prompt").textContent=c.prompt; el("warning").hidden=scene;
+  el("lines").replaceChildren(); el("ratings").replaceChildren();
+  el("title").textContent=scene?"Judge this ending":"Review this answer";
+  c.lines.forEach((line,j)=>{
+    const row=add(el("lines"),"div","","reply");
+    add(row,"strong",scene?(j%2?"Employee":"Director"):"Archived answer");
+    add(row,"p",line);
+  });
+  for(const key of axes(c)){
+    const [label,hint]=rubric[key], row=add(el("ratings"),"div","","row vote");
+    const info=add(row,"div",""); add(info,"b",label); add(info,"p",hint,"hint");
+    for(const value of [true,false]){
+      const b=add(row,"button",value?"Yes":"No",value?"yes":"no");
+      b.setAttribute("aria-label",label+" "+b.textContent);
+      b.setAttribute("aria-pressed",marks[c.id]?.[key]===value);
+      b.onclick=()=>{
+        (marks[c.id]??={})[key]=value;
+        row.querySelectorAll("button").forEach(btn=>btn.setAttribute("aria-pressed",btn===b));
+        update(); el("notice").textContent="";
+      };
+    }
+  }
+  update();
+}
+el("jump").onchange=e=>draw(e.target.selectedIndex);
+el("prev").onclick=()=>draw(index-1); el("next").onclick=()=>draw(index+1);
+el("pending").onclick=()=>draw(cards.findIndex(c=>!done(c)));
+el("export").onclick=()=>{
+  const a=document.createElement("a"), url=URL.createObjectURL(new Blob([JSON.stringify({run,marks})],{type:"application/json"}));
+  a.href=url; a.download="LAB-019-"+run.slice(0,12)+(cards.every(done)?"":"-partial")+".json";
+  a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+el("restore").onclick=()=>el("load").click();
+el("load").onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    if(f.size>=200000)throw Error();
+    const data=JSON.parse(await f.text());
+    const object=x=>x&&typeof x==="object"&&!Array.isArray(x);
+    if(data.run!==run||!object(data.marks))throw Error();
+    for(const [k,grade] of Object.entries(data.marks)){
+      const c=cards.find(x=>x.id===k);
+      if(!c||!object(grade)||Object.entries(grade).some(([a,v])=>!axes(c).includes(a)||typeof v!=="boolean"))throw Error();
+    }
+    if(Object.keys(marks).length&&!confirm("Replace your current marks with this file?"))return;
+    marks=data.marks; draw(Math.max(0,cards.findIndex(c=>!done(c))));
+    el("notice").textContent="Marks restored.";
+  }catch{el("notice").textContent="Invalid marks or a different run. Nothing changed."}
+  finally{e.target.value="";}
+};
+if(cards.length) draw(0);
+else {document.querySelector("nav").hidden=true; el("prompt").textContent="No complete replies to review."; update();}
+</script></body></html>

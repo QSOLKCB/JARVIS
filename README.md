@@ -75,6 +75,20 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-019 — The Department of Diminishing Returns
+
+Was the second line the punchline? Replay the same 48 hearings at two,
+three and four turns, then compare two ways to end a scene early. The
+offline ballot hides the casting and records whether each ending earned
+a laugh and whether you would keep it.
+
+```bash
+bash scripts/qualify-lab019.sh --all --source evidence/lab018-YOUR-RUN
+```
+
+Use the sealed LAB-018 directory including its baseline. The replay needs
+no running model. [Review all four casts or add two local critics](docs/LAB-019.md).
+
 ## JARVIS-LAB-018 — The Department of Malicious Compliance
 
 The director has $400,000 for one checkbox. The employee intends to follow
