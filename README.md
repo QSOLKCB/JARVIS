@@ -75,6 +75,19 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-018 — The Department of Malicious Compliance
+
+The director has $400,000 for one checkbox. The employee intends to follow
+every instruction. Try all four Stock and Unhinged pairings in 48 local
+hearings. Each employee hears exactly the same opening from a given boss.
+Grade the results blind, then compare the voices and the consequences.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab018.sh --all
+```
+
+[Reuse LAB-017 evidence, start fresh or resume the four-cast trial](docs/LAB-018.md).
+
 ## JARVIS-LAB-017 — The Incompetence Invariant
 
 Switch to **Disgruntled Subagent** and try the same setup. The boss has
