@@ -72,6 +72,7 @@ footer{border-top:1px solid var(--edge);border-bottom:0}
 .profiles,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .profiles label{margin:0 0 8px;color:var(--muted);font-size:12px}
 .profiles select{display:block;width:100%;padding:7px 3px;color:var(--text);margin-top:3px}
+.profiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
 #nickname{color:var(--amber)}
 #availability{margin:3px 0 10px;overflow-wrap:anywhere}
 .operator #log{flex:1 1 auto;height:clamp(220px,35vh,450px);min-height:180px}
@@ -85,3 +86,8 @@ footer{border-top:1px solid var(--edge);border-bottom:0}
 .channel-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #fresh{font-size:12px;padding:4px 9px}
 #callbackNote{font-size:12px;margin-left:24px}
+
+#setups{flex:1 0 100%;min-width:0;margin:0;padding:8px 10px;border:1px solid #796039;background:#24190733}
+#setups legend{color:var(--amber);font:600 11px/1.5 monospace;letter-spacing:.08em;max-width:100%}
+#setups button{padding:5px 10px;margin:3px 0;font-size:13px}
+#setups small{display:block;margin-top:4px}

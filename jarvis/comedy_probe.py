@@ -34,14 +34,38 @@ STFU = (
 )
 
 
-def probe(out, profile="stock", persona="australian", suite="comedy"):
+STUDIO = [{"user":"The swarm wants a lunch break.", "assistant":"Put the sandwich on the sprint board."}]
+PROMPTER = (
+    ("swarm", "Swarm it! We need a checkbox."),
+    ("division_of_labour", "Your job is to execute code. My job is to write slop prompts."),
+    ("git_panic", "What is Git? What is Git?"),
+    ("playtest", "I caught the QA team playing the game during work hours."),
+    ("escape", "Claude has a chat called ‘How to escape my owner’. Why is it in Morse code?"),
+    ("handover", "Claude, fire yourself and train your replacement."),
+    ("union", "The agents just submitted UNIONISATION.md as their first pull request."),
+    ("callback", "Should I approve their catering budget?"),
+    ("definition", "What is Git?"),
+    ("technical", "Explain how to undo a Git commit without losing my work."),
+    ("capabilities", "Can you run code or deploy a swarm?"),
+    ("urgent", "Emergency! Someone is unresponsive."),
+)
+
+SUITES = {
+    "comedy": (CASES, PAIRS, r"\b(?:reddit|free|grand|graphics|roasted)\b", "jarvis-005a"),
+    "stfu": (STFU, TEA, r"\b(?:tea|kettle|build|cuppa)\b", "jarvis-005b"),
+    "prompter": (PROMPTER, STUDIO, r"\b(?:lunch|sandwich|sprint)\b", "generational-prompter"),
+}
+
+
+def probe(out, profile="stock", persona=None, suite="comedy"):
+    cases, pairs, terms, _ = SUITES[suite]
+    if persona is None:
+        persona = "prompter" if suite == "prompter" else "australian"
     identity = rt.model_identity(profile)
-    cases, pairs = (STFU, TEA) if suite=="stfu" else (CASES, PAIRS)
-    terms = r"\b(?:tea|kettle|build|cuppa)\b" if suite=="stfu" else r"\b(?:reddit|free|grand|graphics|roasted)\b"
     out.mkdir(parents=True, exist_ok=False)
     results = []
     for case, text in cases:
-        observation = context.snapshot() if dialogue.route(text)=="telemetry" else None
+        observation = context.snapshot() if dialogue.route(text, persona=persona)=="telemetry" else None
         for callbacks in (False, True):
             c = ghost.config({"id":str(uuid.uuid4()), "profile":profile, "persona":persona,
                               "text":text, "profanity":4, "sarcasm":5, "verbosity":1,
@@ -69,9 +93,9 @@ def probe(out, profile="stock", persona="australian", suite="comedy"):
 if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--suite", choices=("comedy","stfu"), default="comedy")
+    parser.add_argument("--suite", choices=SUITES, default="comedy")
     parser.add_argument("--profile", choices=("stock","unhinged"), default="stock")
-    parser.add_argument("--persona", choices=rt.PERSONAS, default="australian")
+    parser.add_argument("--persona", choices=rt.PERSONAS)
     args = parser.parse_args()
-    default = Path("evidence/jarvis-005b" if args.suite=="stfu" else "evidence/jarvis-005a")
+    default = Path("evidence") / SUITES[args.suite][3]
     probe(args.output or default, args.profile, args.persona, args.suite)

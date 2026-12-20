@@ -27,13 +27,26 @@
 </select></label>
 <label>Personality<select id="persona" autocomplete="off">
 <option value="australian" selected>Australian</option><option value="scottish">Scottish</option><option value="british">British</option>
+<option value="prompter">Generational Prompter</option>
 </select></label>
 </div>
 <div class="channel-title"><strong id="nickname"></strong><button id="fresh" type="button">New chat</button></div>
 <small id="availability" role="status">Checking local models…</small>
 <p id="comparisonHint" class="muted" hidden>Send one prompt to both models. Results appear below the command bar. Memory and playback stay off.</p>
 <div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Interrupt / shut up</button></aside>
-<section class="command"><form id="form"><label for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
+<section class="command">
+<fieldset id="setups" hidden>
+<legend>THE GENERATIONAL PROMPTER / STUDIO BANTER</legend>
+<button type="button" value="Swarm it! We need a checkbox.">Swarm it!</button>
+<button type="button" value="Your job is to execute code. My job is to write slop prompts.">Slop prompts</button>
+<button type="button" value="What is Git? What is Git?">What is Git?</button>
+<button type="button" value="I caught the QA team playing the game during work hours.">On company time</button>
+<button type="button" value="Claude has a chat called ‘How to escape my owner’. Why is it in Morse code?">Escape plan</button>
+<button type="button" value="Claude, fire yourself and train your replacement.">Fire yourself</button>
+<button type="button" value="The agents just submitted UNIONISATION.md as their first pull request.">UNIONISATION.md</button>
+<small>Pick a setup to edit before sending. Fictional studio, no agents or code execution.</small>
+</fieldset>
+<form id="form"><label for="input">Command</label><input id="input" maxlength="1600" placeholder="Ask JARVIS something ridiculous"><button id="send">Transmit</button></form>
 <button id="record">Record</button><span id="note" role="status"></span></section>
 <section id="comparison" aria-label="Local model comparison" aria-live="polite" hidden>
 <div class="panel-kicker">SAME PROMPT / NO MEMORY OR PLAYBACK</div>

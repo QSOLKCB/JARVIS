@@ -11,7 +11,7 @@
 JARVIS is a QSOL-IMC parody of cinematic AI dashboards, powered by real local
 language inference, British neural speech and a deliberately excessive classical
 GPU visualisation. The dashboard opens with an Adelaide larrikin running on stock Qwen3.
-Switch to a Scottish or British butler whenever you fancy. All replies come from
+Switch to a Scottish or British butler, or try **The Generational Prompter**. All replies come from
 local inference. Chat has no shell access.
 
 ## Run JARVIS
@@ -60,6 +60,20 @@ First-time setup requires internet access and sufficient disk space. Subsequent
 runs reuse local assets. Bun is only needed for JavaScript tests; no Node.js/npm,
 Docker or Kubernetes is required. Dependency resolution is not yet frozen by a
 committed uv.lock; see the installation guide for this limitation.
+
+## The Generational Prompter
+
+The boss just caught QA playing the game. Guess who assigned the playtest.
+
+Choose **Operator channel → Personality → Generational Prompter**. Pick one of
+seven setups above the command bar, edit it and press **Transmit**. Or use
+the microphone. Try “Swarm it! We need a checkbox.” Then ask how the team
+managed to unionise before anyone learnt Git.
+
+This is a fictional studio boss inspired by xQc’s vibe coding streams.
+George still speaks. Your local model improvises the replies. Chat cannot
+launch agents, execute code or create `UNIONISATION.md`.
+[Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
 ## JARVIS-LAB-015 — The Department of Questionable Taste
 
@@ -259,22 +273,22 @@ sides of the last three completed exchanges in this tab. **New chat** starts
 fresh. Disk storage stays off unless you enable it. See the
 [callback and memory settings](GETTING_STARTED.md#the-comedy-invariant).
 
-Across all six combinations, playful replies aim for one line of 5–15 words.
+Across all eight combinations, playful replies aim for one line of 5–15 words.
 Technical answers can run longer. Set sarcasm to zero to skip the jokes.
 
 ## JARVIS-005 — The Personality Disorder
 
 The dashboard starts with sarcasm at 5, profanity at 4 and conversational brevity.
 Dial both down to zero for a straight answer. Choose **Model** and **Personality**
-in the operator channel. The same three
-system prompts work with both models. The names below identify the combinations.
-George remains the speaking voice across all six.
+in the operator channel. All four personalities work with both models. The names below identify the combinations.
+George remains the speaking voice across all eight.
 
 | Personality | Stock Qwen3 | Unhinged · optional Q4_K_M |
 | --- | --- | --- |
 | British | The Gentleman | The Disgruntled Butler |
 | Scottish | Edinburgh | Glasgow After Midnight |
 | Australian | Aussie Larrikin | Aussie Shitposter |
+| Generational Prompter | The Generational Prompter | The Generational Prompter · Unhinged |
 
 For **Aussie Shitposter**, [enable the optional local model](GETTING_STARTED.md#optional-unhinged-model)
 and select **Unhinged → Australian**. Try “I've just paid $8.50 for a meat pie

@@ -116,7 +116,7 @@ def cancel(key):
         return event is not None
 
 def turn_kind(c):
-    return dialogue.route(c["text"],boot=c["boot"],sarcasm=c["sarcasm"])
+    return dialogue.route(c["text"],boot=c["boot"],sarcasm=c["sarcasm"],persona=c["persona"])
 
 
 def prompt_context(c, kind, *, style="concise", mode="user_only", observation=None):

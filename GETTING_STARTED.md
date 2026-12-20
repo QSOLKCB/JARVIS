@@ -144,7 +144,7 @@ cannot guarantee correct output.
 | --- | --- |
 | INITIATE CORE | Generated greeting and classical visual boot effect |
 | Model | Stock Qwen3 by default, Unhinged or Compare both when enabled |
-| Personality | British, Scottish or Australian wording with the same Kokoro voice |
+| Personality | Australian, Scottish, British or Generational Prompter with the same Kokoro voice |
 | Transmit / Compare | Submit typed text to the selected model or pair |
 | Record / Stop & send | Record one microphone turn and transcribe locally |
 | Interrupt / shut up | Stop audio and request cooperative cancellation |
@@ -162,6 +162,32 @@ The dashboard starts with Australian banter, profanity 4, sarcasm 5, verbosity 1
 thinking off. The API keeps its previous British defaults when no personality is supplied. For professional use, reduce profanity and sarcasm. These are soft
 preferences, not guaranteed behaviour. The graphics are fictional effects;
 hardware readings are actual sampled telemetry.
+
+### The Generational Prompter
+
+Select **Generational Prompter** under **Personality**. Choose **On company
+time**, then **Transmit**. With contextual callbacks on, follow up with
+“Who assigned the playtest?” The boss should realise the joke is on them.
+Use **Escape plan** or **UNIONISATION.md** to escalate the dispute. Setup
+buttons only fill the command box. They ask before replacing a draft you edited.
+
+Try “What is Git? What is Git?” at sarcasm 5 for the meltdown, then “What
+is Git?” once for a definition. Sarcasm 0 turns off the studio jokes.
+The API personality key is `prompter`. Australian remains the dashboard default.
+
+To audition the installed model, start Ollama and run from the project root.
+
+```bash
+out="evidence/prompter-$(date +%Y%m%d-%H%M%S)"
+uv run --offline --no-sync python -m jarvis.comedy_probe --suite prompter --output "$out"
+(cd "$out" && sha256sum -c SHA256SUMS)
+```
+
+Review the 12 pairs in `observations.json`. Each setup runs with and without a
+synthetic lunch-break exchange. Check for fresh punchlines, useful Git advice,
+honest limits on tool use and a serious response to the emergency. The urgent
+case must omit the callback in both requests. The probe uses no personal history.
+The checksum verifies the file only. Judge the comedy by ear in the dashboard.
 
 ### Check the personalities locally
 
