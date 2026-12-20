@@ -1,4 +1,4 @@
-# Getting started — JARVIS v0.6.0 candidate
+# Getting started — JARVIS v1.0.0
 
 Linux x86-64 / Ubuntu desktop. Run commands in Bash as your normal user, not
 root (except the system package installation). JARVIS uses a browser; it does
@@ -94,7 +94,8 @@ uv run --offline --no-sync python -m jarvis doctor
 uv run --offline --no-sync python -m jarvis serve
 ```
 
-The v0.6.0 candidate keeps the same dependency requirements. The existing environment can be reused. If you need
+JARVIS v1.0.0 uses the same dependencies as the v0.6.0 candidate. You can
+reuse your Python environment, model weights and speech assets. If you need
 to reconcile local lock metadata, run `uv lock` in a network-enabled setup
 and inspect the diff before accepting changes; do not use an upgrade flag.
 If dependencies are genuinely missing, rerun `uv sync --python 3.12` online.
