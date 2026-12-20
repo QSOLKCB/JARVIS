@@ -18,9 +18,9 @@ export function takeSentences(buffer, final=false) {
 }
 export function parseFrame(line) {
   const frame=JSON.parse(line);
-  if(!["delta","done","incomplete","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
+  if(!["urgent","delta","done","incomplete","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
   if(frame.type==="delta"&&typeof frame.text!=="string")throw Error("Invalid token");
-  if(frame.type==="incomplete"&&(!["token_budget","character_budget","raw_character_budget"].includes(frame.reason)||frame.memory_saved!==false))throw Error("Invalid incomplete disposition");
+  if(frame.type==="incomplete"&&(!["token_budget","character_budget","raw_character_budget","emergency_review","repeated_line"].includes(frame.reason)||frame.memory_saved!==false))throw Error("Invalid incomplete disposition");
   return frame;
 }
 

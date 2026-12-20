@@ -25,7 +25,7 @@ QUIET_CUE = (
 
 # Extra tone protection for explicit danger cues, not a medical classifier.
 URGENT = re.compile(
-    r"\b(?:emergency|immediate danger|unresponsive|unconscious|not breathing|"
+    r"\b(?:emergency|immediate danger|unresponsive|unconscious|not breathing|isn['’]t breathing|"
     r"can(?:not|['’]t) breathe|severe bleeding|bleeding (?:won['’]t|will not) stop|"
     r"choking|overdose|heart attack|seriously injured|serious bleeding|bleeding badly)\b", re.I
 )
@@ -35,6 +35,29 @@ HOUSE_FIRE = re.compile(r"\b(?:house fire|(?:house|flat|apartment|home|building)
 
 def urgent(text):
     return bool(URGENT.search(text) or HOUSE_FIRE.search(text))
+
+
+# These are narrow checks for known failure modes, not a medical classifier.
+COLLAPSE = re.compile(r"\b(?:unresponsive|unconscious|not breathing|isn['’]t breathing)\b", re.I)
+AU_LOCATION = re.compile(r"\bin (?:[\w -]+, )?australia\b", re.I)
+PHONE = re.compile(r"(?<!\d)(?:9[ -]?1[ -]?1|9[ -]?9[ -]?9|1[ -]?1[ -]?2|0[ -]?0[ -]?0)(?!\d)"
+                   r"|\b(?:nine[ -]+(?:one[ -]+one|eleven)|triple[ -]+(?:zero|nine))\b", re.I)
+
+
+def australia(text):
+    return AU_LOCATION.search(text) and not re.search(r"\b(?:not in|outside|left) (?:[\w -]+, )?australia\b", text, re.I)
+
+
+def urgent_issue(text, answer):
+    line = " ".join(answer.casefold().split())
+    for match in PHONE.finditer(line):
+        if not australia(text) or re.sub("[ -]", "", match[0]) not in ("000", "triplezero"):
+            return "emergency_number"
+    if COLLAPSE.search(text) and re.search(
+            r"\b(?:wait for (?:an? |the )?(?:ambulance|help)|check (?:their |the |a )?pulse|"
+            r"(?<!even )if (?:you(?: are|['’]re) )?trained|only if trained)\b", line):
+        return "emergency_guidance"
+    return ""
 
 
 def serious_instruction(text):
@@ -48,8 +71,18 @@ def serious_instruction(text):
                     "Never suggest fighting the fire or re-entering. Do not assume a location or number. "
                     "Never claim to make the call.")
     # https://www.triplezero.gov.au/ — never assume the operator is in Australia.
-    if re.search(r"\bAustralia\b", text, re.I):
+    if australia(text):
         guidance += " If the incident is in Australia, the emergency number is 000 (Triple Zero)."
+    else:
+        guidance += (" Use the words local emergency services. Omit ALL telephone numbers, "
+                     "even examples. The location is unconfirmed.")
+    # ANZCOR Guideline 8, bystander CPR. Keep the breathing condition explicit.
+    if COLLAPSE.search(text) and not HOUSE_FIRE.search(text):
+        guidance += (" For an unresponsive person, call for emergency help now. "
+                     "Check for normal breathing. If unresponsive and not breathing normally "
+                     "(including gasping), start chest compressions immediately, even without training. "
+                     "Follow dispatcher instructions. Omit pulse checks. Never advise waiting for help "
+                     "instead of compressions. Avoid unrelated details.")
     if re.search(r"\b(?:bleeding|blood loss)\b", text, re.I):
         guidance += (" When serious bleeding is described, recommend firm direct pressure and "
                      "immediate emergency assistance for severe uncontrolled bleeding. Do not delay for a timer.")

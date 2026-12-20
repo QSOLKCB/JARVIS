@@ -103,8 +103,6 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
         parts.append(capabilities.describe(None, memory=memory, core=bool(CORE.search(text.casefold()))))
     if kind == "banter":
         parts.append(SARCASM[sarcasm])
-        if persona == "prompter" and sarcasm and not comedy.QUIET.search(text):
-            parts.append(prompter.direction(text, sarcasm))
         if sarcasm >= 4 and persona == "australian":
             parts.append("Bring the cheek of an Adelaide shitposter. Skip the obligatory slang.")
         parts.append(
@@ -115,10 +113,17 @@ def system(text, kind, *, persona, profanity, sarcasm, verbosity, memory=False,
         parts.append(comedy.DELIVERY if style == "concise" else brevity.instruction(verbosity, style=style))
         if comedy.QUIET.search(text):
             parts.append(comedy.QUIET_CUE)
+        elif persona == "prompter" and sarcasm:
+            parts.append(prompter.direction(text, sarcasm))
     else:
         if not sarcasm or kind == "technical":
             parts.append(SARCASM[0])
         if kind == "technical":
+            if persona == "prompter" and re.search(r"\bgit\b", text, re.I) and re.search(
+                    r"\b(?:undo|reset|revert)\b", text, re.I):
+                parts.append("Distinguish the last private commit from published history. "
+                             "A soft reset moves HEAD and leaves the index and working tree intact. "
+                             "No prior staging is needed. Prefer revert for shared history.")
             parts.append("Answer the actual task first. Keep the details needed for a correct result.")
         parts.append(brevity.instruction(verbosity, boot=kind == "greeting", style=style, banter=False))
         if kind == "greeting":

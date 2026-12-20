@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import urllib.request
 from contextlib import closing
-from . import runtime as rt, context, plain, brevity, comedy, dialogue
+from . import runtime as rt, context, plain, brevity, comedy, dialogue, prompter
 
 HISTORY = rt.ASSETS / "conversation.sqlite3"
 REGISTRY = threading.Lock()
@@ -192,9 +192,55 @@ def prepare(c,path=None,mode="user_only",observation=None,*,style="concise",seed
             "options":options},observation
 
 def stream(c,event,path=None,*,mode="user_only",trace=None,observation=None,persist=True,style="concise",seed=None,compare_models=False):
+    # Screen complete lines before any delta reaches speech, callbacks or storage.
+    # Other personalities keep their normal incremental banter.
+    kind = turn_kind(c)
+    held = kind == "urgent" or (kind == "banter" and c["persona"] == "prompter")
+    args = dict(mode=mode, observation=observation, style=style, seed=seed, compare_models=compare_models)
+    if not held:
+        yield from _generate(c, event, path, trace=trace, persist=persist, **args)
+        return
+    identity = rt.model_identity(c["profile"])
+    for take in range(2 if kind == "banter" else 1):
+        if event.is_set():
+            raise Cancelled("Cancelled")
+        if take and seed is not None:
+            args["seed"] = (seed + take) % (2**31)
+        frames = list(_generate(c, event, path, trace=trace, persist=False, take=take, **args))
+        end = frames[-1]
+        if end["model_digest"] != identity:
+            raise RuntimeError("Model identity changed")
+        if end["type"] == "incomplete":
+            yield end
+            return
+        answer = "".join(f["text"] for f in frames[:-1]).strip()
+        issue = prompter.blocked(c["persona"], kind, c["text"], answer)
+        if not issue:
+            break
+    if event.is_set():
+        raise Cancelled("Cancelled")
+    if issue:
+        if trace is not None:
+            trace.update(disposition="WITHHELD", issue=issue)
+        yield dict(type="incomplete", reason="emergency_review" if kind=="urgent" else "repeated_line",
+                   memory_saved=False, **{k:end[k] for k in ("route","model","profile","persona","model_digest")})
+        return
+    yield {"type":"delta", "text":answer}
+    with REGISTRY:
+        if event.is_set():
+            raise Cancelled("Cancelled")
+        if c["memory"] and persist:
+            save(c["text"], answer, path, scope(c))
+            end["memory_saved"] = True
+    yield end
+
+
+def _generate(c,event,path=None,*,mode,trace,observation,persist,style,seed,compare_models,take=0):
     identity=rt.model_identity(c["profile"])
     payload,observation=prepare(c,path,mode,observation,style=style,seed=seed,compare_models=compare_models)
     kind=turn_kind(c)
+    if take:
+        payload["messages"][0]["content"] += "\n" + prompter.TAKES[take]
     if trace is not None:
         trace.update(route=kind,payload=payload,observation=observation,model_digest=identity,raw_answer="")
     req=urllib.request.Request(rt.OLLAMA+"/api/chat",data=json.dumps(payload).encode(),

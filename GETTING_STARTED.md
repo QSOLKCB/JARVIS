@@ -175,6 +175,11 @@ Try “What is Git? What is Git?” at sarcasm 5 for the meltdown, then “What
 is Git?” once for a definition. Sarcasm 0 turns off the studio jokes.
 The API personality key is `prompter`. Australian remains the dashboard default.
 
+The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
+blind ballot. The shorter probe below exercises the live streaming path,
+including its one retry for rejected Prompter lines. A withheld line is
+reported as incomplete and never sent to playback or saved memory.
+
 To audition the installed model, start Ollama and run from the project root.
 
 ```bash
