@@ -1,9 +1,10 @@
 # Roadmap
 
-Current target **v0.6.0 — THE DISGRUNTLED INTELLIGENCE** (experimental release candidate).
-Historical milestones below are implementation milestones, not assertions that
-historical tags were published. Future versions are proposed, subject to evidence
-and owner approval.
+Current milestone **[v1.0.0 — THE DISGRUNTLED INTELLIGENCE](docs/RELEASE-v1.0.0.md)**.
+
+The owner selected JARVIS-006 as the 1.0 milestone after hearing the live
+four-cast comedy run. Earlier version numbers below describe development
+milestones. Git tags identify published versions.
 
 ## v0.1.0 — JARVIS-001: THE AWAKENING
 Candidate: local real speech-to-speech and text interaction, British personality,
@@ -95,23 +96,29 @@ in banter. Review the [paired turns](GETTING_STARTED.md#the-stfu-protocol)
 for timing, actual callbacks, useful technical answers and serious tone.
 The 005 and 005A desktop checks still apply.
 
-## v0.6.0 — JARVIS-006 — THE DISGRUNTLED INTELLIGENCE
+## v1.0.0 — JARVIS-006 — THE DISGRUNTLED INTELLIGENCE
 
-Live [Studio Mode](GETTING_STARTED.md#studio-mode) brings the director and
-employee into the dashboard. Try a custom or generated incident, all four
-local casts, voice, interruption and serious routing. Owner listening and
-desktop acceptance remain pending. The proposed monitoring feature
-**The Unsolicited Opinion** is deferred without a version assignment.
+[Studio Mode](GETTING_STARTED.md#studio-mode) reached its comedy goal during
+the v0.6.0 candidate cycle. The owner accepted the four-cast demonstration
+with local voice. All four exchanges completed, including two that ended
+on the employee’s line when the optional closing remark was withheld.
+
+The [release checklist](GETTING_STARTED.md#7-verification-and-release-acceptance)
+tracks broader desktop acceptance separately. Microphone, visual, interruption,
+broker and serious-response checks remain open for this milestone.
 
 ## Proposed subsequent milestones
 
-| Version | Milestone | Scope and admission gate |
-| --- | --- | --- |
-| v0.5.x | JARVIS-005C — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images/screenshots and optional authorised camera captures; no cloud or continuous surveillance |
-| v0.7.0 | JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval; scoped read-only access and provenance |
-| v0.8.0 | JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |
-| v0.9.0 | JARVIS-009 — THE CONVERSATIONAL ATTRACTOR | Revisit deferred 002C; long-duration, task/context and capability-conditioning comparisons |
-| v1.0.0 | JARVIS-010 — THE ARTIFICIAL ARSEHOLE | Standalone distribution and full release qualification |
+Future version numbers are unassigned. The proposed monitoring feature
+**The Unsolicited Opinion** remains deferred.
+
+| Milestone | Proposed scope |
+| --- | --- |
+| JARVIS-005C — THE EYES OF DISAPPROVAL | Local multimodal model, explicit images and screenshots, optional authorised camera captures without continuous surveillance |
+| JARVIS-007 — THE DIGITAL LIBRARIAN | Explicitly authorised local document retrieval with scoped read-only access and provenance |
+| JARVIS-008 — THE PERSONALITY ARCHIVE | Configurable personalities and bounded opt-in preferences |
+| JARVIS-009 — THE CONVERSATIONAL ATTRACTOR | Revisit deferred 002C with long conversations, task changes and comparisons of how context shapes replies |
+| JARVIS-010 — THE ARTIFICIAL ARSEHOLE | Standalone distribution and full release qualification |
 
 Each milestone preserves local-first inference, owner authority, the existing
 approved voice and explicit evidence boundaries. Future functionality is not

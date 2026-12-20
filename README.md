@@ -4,7 +4,7 @@
 
 *Artificial Intelligence. Genuine Contempt. Actual Functionality.*
 
-**v0.6.0 candidate — THE DISGRUNTLED INTELLIGENCE** · Experimental local desktop assistant · Linux x86-64
+**v1.0.0 — THE DISGRUNTLED INTELLIGENCE** · Experimental local desktop assistant · Linux x86-64
 
 [![Verification](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/JARVIS/actions/workflows/verification.yml)
 
@@ -13,6 +13,8 @@ language inference, British neural speech and a deliberately excessive classical
 GPU visualisation. The dashboard opens with an Adelaide larrikin running on stock Qwen3.
 Switch to a Scottish or British butler, or try either side of the fictional game studio. All replies come from
 local inference. Chat has no shell access.
+
+[Read the v1.0.0 release notes](docs/RELEASE-v1.0.0.md) · [Try Studio Mode](GETTING_STARTED.md#studio-mode)
 
 ## Run JARVIS
 
