@@ -26,6 +26,10 @@ async function dashboard(available=true){
         const frames=[{type:"scene",speaker:"director",profile:"stock",text:"A new brief."},
           {type:"scene",speaker:"employee",profile:"unhinged",text:"A new invoice."},
           {type:"done",route:"studio",draws:2,lines:2,elapsed_ms:500}];
+        if(calls.at(-1)[1].cover){
+          frames[2].draws=4;
+          frames[2].held_cover={reason:"studio_held",speaker:"director",attempts:2};
+        }
         return {ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body};
       }
       if(path==="/api/stream"){
@@ -260,4 +264,17 @@ test("Workplace presets only fill drafts and fresh generation preserves typed te
   node("sarcasm").oninput();
   expect(node("improvise").disabled).toBe(true);
   expect(node("send").textContent).toBe("Ask Stock");
+});
+
+test("A held Executive Cover-Up leaves a completed two-line scene",async()=>{
+  const {node,vm}=await dashboard();
+  node("mode").value="scene";
+  node("mode").onchange();
+  node("cover").checked=true;
+  node("mute").checked=true;
+  const turn=vm.start();
+  await vm.send(turn,"Paperless office");
+  expect(node("note").textContent).toContain("2 lines · Executive Cover-Up withheld · 4 local requests");
+  expect(node("state").textContent).toBe("IDLE");
+  expect(node("send").disabled).toBe(false);
 });

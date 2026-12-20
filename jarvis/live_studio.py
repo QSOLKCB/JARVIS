@@ -176,6 +176,7 @@ def perform(c, event):
     if c["cover"]:
         beats.append(("director", "cover"))
     incident, prior, draws = c["text"], [], 0
+    held_cover = None
     for role, direction in beats:
         check_cancel(event)
         profile = c["employee"] if role == "employee" else c["director"]
@@ -193,6 +194,11 @@ def perform(c, event):
         meta = dict(speaker=role, profile=profile, model=body["model"], model_digest=identities[profile],
                     attempts=attempts)
         if not line:
+            if direction == "cover":
+                # The two required actors have spoken. Account for the extra takes
+                # without emitting rejected text or invalidating the exchange.
+                held_cover = dict(reason="studio_held", **meta)
+                break
             yield dict(type="incomplete", route="studio", reason="studio_held", draws=draws,
                        memory_saved=False, **meta)
             return
@@ -202,5 +208,8 @@ def perform(c, event):
             prior.append(dict(speaker=role, line=line))
         yield dict(type="scene", text=line, take=take, **meta)
     check_cancel(event)
-    yield dict(type="done", route="studio", memory_saved=False, lines=len(prior), draws=draws,
+    end = dict(type="done", route="studio", memory_saved=False, lines=len(prior), draws=draws,
                elapsed_ms=round((time.monotonic() - started) * 1000))
+    if held_cover:
+        end["held_cover"] = held_cover
+    yield end

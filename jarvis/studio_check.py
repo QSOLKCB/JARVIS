@@ -27,11 +27,22 @@ def post(route, data):
 
 
 def check(data, frames, identities):
-    actors = ["director", "employee"] + (["director"] if data["cover"] else [])
-    if len(frames) != len(actors)+1 or frames[-1].get("type") != "done":
+    if not frames or frames[-1].get("type") != "done":
         return False
     end = frames[-1]
-    if (end.get("route") != "studio" or end.get("memory_saved") is not False
+    actors = ["director", "employee"]
+    held_attempts = 0
+    if "held_cover" in end:
+        director = data["director"]
+        held_attempts = 2
+        expected = dict(reason="studio_held", speaker="director", profile=director,
+                        model=rt.model_name(director), model_digest=identities[director],
+                        attempts=held_attempts)
+        if not data["cover"] or end["held_cover"] != expected:
+            return False
+    elif data["cover"]:
+        actors.append("director")
+    if (len(frames) != len(actors)+1 or end.get("route") != "studio" or end.get("memory_saved") is not False
             or end.get("lines") != len(actors)):
         return False
     for role, frame in zip(actors, frames):
@@ -41,7 +52,7 @@ def check(data, frames, identities):
                 or frame.get("model_digest") != identities[profile] or not frame.get("text","").strip()
                 or frame.get("attempts") not in (1, 2) or not 1 <= frame.get("take", 0) <= frame["attempts"]):
             return False
-    return end.get("draws") == sum(f["attempts"] for f in frames[:-1])
+    return end.get("draws") == held_attempts + sum(f["attempts"] for f in frames[:-1])
 
 
 def voice_sample(path, text):
@@ -57,7 +68,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="explicitly include the opt-in Unhinged model")
     parser.add_argument("--style", choices=live_studio.STYLES, default="disgruntled")
-    parser.add_argument("--cover", action="store_true", help="add a third line from the director")
+    parser.add_argument("--cover", action="store_true", help="try an optional third line from the director")
     parser.add_argument("--voice", action="store_true", help="preserve one employee WAV per completed cast")
     parser.add_argument("--output", required=True, type=Path, help="new local directory")
     args = parser.parse_args()
@@ -67,6 +78,7 @@ def main():
     out.mkdir(mode=0o700, parents=True, exist_ok=False)
     (out/"models.json").write_text(json.dumps(identities, indent=2)+"\n")
     failures = 0
+    spoken = held = 0
     for director, employee in itertools.product(profiles, repeat=2):
         cast = director+"-"+employee
         print("\n"+cast, flush=True)
@@ -82,6 +94,11 @@ def main():
                 continue
             for frame in frames[:-1]:
                 print(f"  {frame['speaker']:9} {frame['text']}")
+            if "held_cover" in frames[-1]:
+                held += 1
+                print("  Executive Cover-Up withheld after two takes")
+            elif args.cover:
+                spoken += 1
             print(f"  {frames[-1]['draws']} requests, {frames[-1]['elapsed_ms']/1000:.1f} s")
             if args.voice:
                 voice_sample(out/(cast+".wav"), frames[1]["text"])
@@ -91,6 +108,8 @@ def main():
     manifest = "".join(f"{rt.digest(p)}  {p.name}\n" for p in sorted(out.iterdir()))
     (out/"SHA256SUMS").write_text(manifest)
     print(f"\n{len(profiles)**2-failures}/{len(profiles)**2} complete · {out}")
+    if args.cover:
+        print(f"Executive Cover-Up · {spoken} spoken · {held} withheld")
     if failures:
         raise SystemExit(1)
 
