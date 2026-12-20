@@ -75,6 +75,20 @@ George still speaks. Your local model improvises the replies. Chat cannot
 launch agents, execute code or create `UNIONISATION.md`.
 [Check the mode locally](GETTING_STARTED.md#the-generational-prompter).
 
+## JARVIS-LAB-020 — The Department of Unnecessary Explanations
+
+The director discovers Git after shipping version 1.0. How many words
+does the developer need? Give both models each role, try a one-word
+retort, and let management pass on the comeback. Compare the same
+incidents against your frozen LAB-019 scenes in a blind local ballot.
+
+```bash
+JARVIS_UNHINGED=1 bash scripts/qualify-lab020.sh --all --source /path/to/lab019-full
+```
+
+[Run the four casts, resume a session or review the controls separately](docs/LAB-020.md).
+The original archive must include its two-model jury.
+
 ## JARVIS-LAB-019 — The Department of Diminishing Returns
 
 Was the second line the punchline? Replay the same 48 hearings at two,

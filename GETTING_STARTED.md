@@ -188,6 +188,11 @@ With a completed LAB-018 run, use its printed directory in
 [LAB-019](docs/LAB-019.md) checks the nested archives, compares endings
 for every cast and prints the commands for blind review and scoring.
 
+Once both LAB-019 critics have finished, [LAB-020](docs/LAB-020.md) generates
+fresh dialogue. Use `JARVIS_UNHINGED=1 bash scripts/qualify-lab020.sh --all --source /path/to/lab019-full`.
+Keep the original directory intact. The new run includes an independent
+copy, a resumable local ledger and an offline ballot.
+
 The [LAB-016 two-model exam](docs/LAB-016.md) includes every draft and a
 blind ballot. The shorter probe below exercises the live streaming path,
 including its one retry for rejected Prompter lines. A withheld line is
