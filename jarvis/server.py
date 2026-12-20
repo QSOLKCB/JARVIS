@@ -1,7 +1,7 @@
 """Loopback-only HTTP interface; explicit routes, no arbitrary file access."""
 import json
 import threading
-from . import ghost, gpu, broker, intent, studio
+from . import ghost, gpu, broker, intent, studio, live_studio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from . import runtime as rt
 
@@ -59,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         if (not self.allowed() or self.headers.get("Origin") != ORIGIN
                 or self.headers.get("X-Jarvis") != "1"):
             return self.js(403, {"error": "Same-origin request required"})
-        if self.path not in ("/api/transcribe", "/api/chat", "/api/compare", "/api/voice", "/api/stream", "/api/cancel", "/api/memory/clear") + OP_ROUTES:
+        if self.path not in ("/api/transcribe", "/api/chat", "/api/compare", "/api/voice", "/api/stream", "/api/studio", "/api/cancel", "/api/memory/clear") + OP_ROUTES:
             return self.js(404, {"error": "Unknown route"})
         try:
             limit = rt.MAX_AUDIO if self.path == "/api/transcribe" else 8192
@@ -91,6 +91,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/memory/clear":
                 ghost.clear()
                 return self.js(200, {"cleared":True})
+            if self.path == "/api/studio":
+                return self.stream_reply(live_studio.config(obj), stage=True)
             if self.path == "/api/stream":
                 return self.stream_reply(ghost.config(obj))
             if self.path in ("/api/chat", "/api/compare"):
@@ -170,7 +172,7 @@ class Handler(BaseHTTPRequestHandler):
             result=operations.propose(selected,state["revision"]) if selected else {"no_proposal":True}
         return self.js(200,result)
 
-    def stream_reply(self, c):
+    def stream_reply(self, c, *, stage=False):
         event=ghost.acquire(c["id"])
         if event is None:
             return self.js(409, {"error":"Inference busy; previous request may still be stopping"})
@@ -189,7 +191,8 @@ class Handler(BaseHTTPRequestHandler):
             from contextlib import closing
             if ghost.turn_kind(c) == "urgent":
                 emit({"type":"urgent"})
-            with closing(ghost.stream(c,event)) as frames:
+            respond = live_studio.perform if stage else live_studio.chat
+            with closing(respond(c,event)) as frames:
                 for frame in frames:
                     emit(frame)
         except (BrokenPipeError,ConnectionResetError,TimeoutError):

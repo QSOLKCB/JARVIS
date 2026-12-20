@@ -11,7 +11,7 @@ async function dashboard(available=true){
       removeAttribute(key){delete this[key];},load(){},replaceChildren(){this.textContent="";},scrollIntoView(){}});
     return nodes.get(id);
   };
-  const vm={document:{getElementById:node,createElement:()=>({})},core:()=>()=>{},
+  const vm={document:{getElementById:node,createElement:()=>({append(){}})},core:()=>()=>{},
     TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
     crypto:{randomUUID:()=>"turn"},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
     fetch:async (path,options)=>{
@@ -22,6 +22,12 @@ async function dashboard(available=true){
       if(path==="/api/compare")return result({seed:42,results:[
         {profile:"stock",model:"stock",model_digest:"123",type:"done",words:2,answer:"<test>"},
         {profile:"unhinged",model:"alt",model_digest:"456",type:"incomplete",reason:"token_budget",answer:"partial"}]});
+      if(path==="/api/studio"){
+        const frames=[{type:"scene",speaker:"director",profile:"stock",text:"A new brief."},
+          {type:"scene",speaker:"employee",profile:"unhinged",text:"A new invoice."},
+          {type:"done",route:"studio",draws:2,lines:2,elapsed_ms:500}];
+        return {ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body};
+      }
       if(path==="/api/stream"){
         const terminal=calls.at(-1)[1].text==="partial"?
           {type:"incomplete",reason:"token_budget"}:{type:"done",route:"banter",model:"stock",model_digest:"digest"};
@@ -206,4 +212,52 @@ test("Disgruntled Subagent uses studio drafts and a fresh callback channel",asyn
   node("profile").value="compare";
   node("profile").onchange();
   expect(node("unhingedTitle").textContent).toContain("Disgruntled Subagent");
+});
+
+test("Studio keeps the cast separate from Compare, callbacks, desktop and memory",async()=>{
+  const {node,calls,vm}=await dashboard();
+  node("profile").value="compare";
+  node("memory").checked=true;
+  node("mode").value="scene";
+  node("mode").onchange();
+  expect(node("memory").checked).toBe(false);
+  expect(node("callbacks").disabled).toBe(true);
+  expect(node("comparison").hidden).toBe(true);
+  expect(node("director").value).toBe("stock");
+  node("employee").value="unhinged";
+  node("delivery").value="literal";
+  node("mute").checked=true;
+  const turn=vm.start();
+  expect(node("director").disabled).toBe(true);
+  await vm.send(turn,"Paperless office");
+  expect(calls).toEqual([["/api/studio",{id:"turn",text:"Paperless office",fresh:false,
+    director:"stock",employee:"unhinged",style:"literal",cover:false,sarcasm:1,profanity:1}]]);
+  expect(node("note").textContent).toContain("2 lines");
+  expect(node("director").disabled).toBe(false);
+  node("mode").value="chat";
+  node("mode").onchange();
+  expect(node("comparison").hidden).toBe(false);
+});
+
+test("Workplace presets only fill drafts and fresh generation preserves typed text",async()=>{
+  const {node,calls}=await dashboard(false);
+  node("mode").value="incidents";
+  node("mode").onchange();
+  expect(node("directorAlt").disabled).toBe(true);
+  expect(node("employeeAlt").disabled).toBe(true);
+  node("input").focus=()=>{};
+  node("input").value="";
+  node("incidents").onclick({target:{tagName:"BUTTON",value:"A new policy"}});
+  expect(node("input").value).toBe("A new policy");
+  expect(calls).toHaveLength(0);
+  node("input").value="My next incident";
+  node("mute").checked=true;
+  await node("improvise").onclick();
+  expect(calls).toHaveLength(1);
+  expect(calls[0][1]).toMatchObject({fresh:true,text:""});
+  expect(node("input").value).toBe("My next incident");
+  node("sarcasm").value="0";
+  node("sarcasm").oninput();
+  expect(node("improvise").disabled).toBe(true);
+  expect(node("send").textContent).toBe("Ask Stock");
 });

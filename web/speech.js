@@ -18,9 +18,12 @@ export function takeSentences(buffer, final=false) {
 }
 export function parseFrame(line) {
   const frame=JSON.parse(line);
-  if(!["urgent","delta","done","incomplete","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
+  if(!["urgent","scene","delta","done","incomplete","cancelled","error"].includes(frame.type))throw Error("Unknown stream frame");
+  if(frame.type==="scene"&&(!["incident","director","employee"].includes(frame.speaker)||
+    !["stock","unhinged"].includes(frame.profile)||typeof frame.model_digest!=="string"||
+    typeof frame.text!=="string"||!frame.text.trim()||frame.text.length>320))throw Error("Invalid studio line");
   if(frame.type==="delta"&&typeof frame.text!=="string")throw Error("Invalid token");
-  if(frame.type==="incomplete"&&(!["token_budget","character_budget","raw_character_budget","emergency_review","repeated_line"].includes(frame.reason)||frame.memory_saved!==false))throw Error("Invalid incomplete disposition");
+  if(frame.type==="incomplete"&&(!["token_budget","character_budget","raw_character_budget","emergency_review","repeated_line","studio_held"].includes(frame.reason)||frame.memory_saved!==false))throw Error("Invalid incomplete disposition");
   return frame;
 }
 
