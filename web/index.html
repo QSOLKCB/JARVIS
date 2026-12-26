@@ -53,6 +53,10 @@
 </div>
 <div class="channel-title"><strong id="nickname"></strong><button id="fresh" type="button">New chat</button></div>
 <small id="availability" role="status">Checking local models…</small>
+<small id="enableHelp" hidden>Stop JARVIS with Ctrl+C. Leave Ollama running. From the JARVIS folder, run
+<code>uv run --offline --no-sync python -m jarvis serve --unhinged</code>
+Then recheck models and choose Unhinged for chat or either Studio role.</small>
+<button id="recheck" type="button">Recheck models</button>
 <p id="comparisonHint" class="muted" hidden>Send one prompt to both models. Results appear below the command bar. Memory and playback stay off.</p>
 <div id="log" role="log" aria-live="polite"></div><audio id="audio" controls></audio><button id="stopAudio">Interrupt / shut up</button></aside>
 <section class="command">

@@ -25,6 +25,18 @@ cd ~/JARVIS
 uv run --offline --no-sync python -m jarvis serve
 ```
 
+**Want Unhinged in Conversation or Studio?** If the [optional model](GETTING_STARTED.md#optional-unhinged-model)
+is already installed, use this launch command instead.
+
+```bash
+uv run --offline --no-sync python -m jarvis serve --unhinged
+```
+
+Stock remains selected until you choose **Unhinged** or **Compare both** in
+Conversation, or select the Director and Employee independently in either
+Studio channel. If you restarted JARVIS with the dashboard open, click
+**Recheck models**. No upload is needed.
+
 Open **[http://127.0.0.1:8765/](http://127.0.0.1:8765/)** in your browser.
 Click **INITIATE CORE**, then type a message or use **Record** and **Stop & send**.
 Press Ctrl+C in the server terminal to stop JARVIS.

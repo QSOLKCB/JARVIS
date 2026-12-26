@@ -12,11 +12,12 @@ async function dashboard(available=true){
     return nodes.get(id);
   };
   const vm={document:{getElementById:node,createElement:()=>({append(){}})},core:()=>()=>{},
-    TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
-    crypto:{randomUUID:()=>"turn"},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
+    TextEncoder,TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
+    crypto:{randomUUID:()=>"turn",subtle:crypto.subtle},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
     fetch:async (path,options)=>{
       const result=json=>({ok:true,json:async()=>json});
-      if(path==="/api/profiles")return result({stock:"stock",optional_model:"alt",unhinged:available,reason:"disabled"});
+      if(path==="/api/profiles")return result({stock:"stock",optional_model:"alt",unhinged:available,
+        opt_in_required:!available,reason:"disabled"});
       if(path==="/api/telemetry")return result({ram_total_bytes:1,ram_available_bytes:1,load_1m:0,logical_cpus:1});
       calls.push([path,JSON.parse(options.body)]);
       if(path==="/api/compare")return result({seed:42,results:[
@@ -42,7 +43,7 @@ async function dashboard(available=true){
     }};
   runInNewContext(source,vm);
   await Bun.sleep(0);
-  return {node,calls,vm};
+  return {node,calls,vm,setAvailable:value=>{available=value;}};
 }
 
 test("stock Adelaide default, optional choices unavailable without server opt-in",async()=>{
@@ -53,6 +54,74 @@ test("stock Adelaide default, optional choices unavailable without server opt-in
   expect(node("alt").disabled).toBe(true);
   expect(node("both").disabled).toBe(true);
   expect(node("availability").textContent).toContain("disabled");
+});
+
+test("recheck unlocks every channel after server opt-in without changing the draft or cast",async()=>{
+  for(const mode of ["chat","scene","incidents"]){
+    const {node,vm,calls,setAvailable}=await dashboard(false);
+    const choices=["alt","both","directorAlt","employeeAlt"];
+    node("mode").value=mode;
+    node("mode").onchange();
+    node("input").value="Unsent draft";
+    expect(node("enableHelp").hidden).toBe(false);
+    expect(node("availability").textContent).toContain("disabled");
+    for(const id of choices)expect(node(id).disabled).toBe(true);
+    setAvailable(true);
+    await node("recheck").onclick();
+    expect(node("enableHelp").hidden).toBe(true);
+    expect(node("input").value).toBe("Unsent draft");
+    for(const id of choices)expect(node(id).disabled).toBe(false);
+    for(const id of ["profile","director","employee"])expect(node(id).value).toBe("stock");
+    for(const id of mode==="chat"?["profile"]:["director","employee"]){
+      node(id).value="unhinged";
+      node(id).onchange();
+    }
+    node("mute").checked=true;
+    const turn=vm.start();
+    expect(node("recheck").disabled).toBe(true);
+    await vm.send(turn,"An incident",false,false);
+    expect(calls[0][0]).toBe(mode==="chat"?"/api/stream":"/api/studio");
+    expect(calls[0][1]).toMatchObject(mode==="chat"?{profile:"unhinged"}:
+      {director:"unhinged",employee:"unhinged"});
+    expect(node("recheck").disabled).toBe(false);
+  }
+});
+
+test("a failed recheck cannot send on Stock behind an explicit choice",async()=>{
+  const {node,vm,calls}=await dashboard();
+  node("profile").value="compare";
+  node("profile").onchange();
+  await vm.send(vm.start(),"Question");
+  const fetch=vm.fetch;
+  vm.fetch=async()=>{throw Error("offline");};
+  await node("recheck").onclick();
+  expect(node("profile").value).toBe("compare");
+  expect(node("stockAnswer").textContent).toBe("<test>");
+  expect(node("unhingedAnswer").textContent).toBe("partial");
+  expect(node("enableHelp").hidden).toBe(true);
+  expect(node("send").disabled).toBe(true);
+  expect(node("record").disabled).toBe(true);
+  expect(vm.start()).toBeNull();
+  vm.fetch=fetch;
+  await node("recheck").onclick();
+  expect(node("send").disabled).toBe(false);
+  expect(node("unhingedAnswer").textContent).toBe("partial");
+  node("mode").value="incidents";
+  node("mode").onchange();
+  node("director").value="unhinged";
+  node("director").onchange();
+  vm.fetch=async()=>({ok:true,json:async()=>({stock:"stock",unhinged:false,reason:"Missing thinking toggle"})});
+  await node("recheck").onclick();
+  expect(node("availability").textContent).toContain("Missing thinking toggle");
+  expect(node("enableHelp").hidden).toBe(true);
+  expect(node("director").value).toBe("unhinged");
+  expect(node("improvise").disabled).toBe(true);
+  expect(vm.start()).toBeNull();
+  node("director").value="stock";
+  node("director").onchange();
+  expect(node("improvise").disabled).toBe(false);
+  expect(node("send").disabled).toBe(false);
+  expect(calls).toHaveLength(1);
 });
 
 test("changing character clears the channel and resets memory consent",async()=>{
@@ -120,6 +189,22 @@ test("tab callbacks keep three completed pairs and exclude partial responses and
   node("fresh").onclick();
   await ask("first");
   expect(calls.at(-1)[1].recent).toEqual([]);
+});
+
+test("long replies keep only a bounded quote and full checksum, withheld takes never enter callbacks",async()=>{
+  const {node,vm,calls}=await dashboard();
+  const full="😀".repeat(340)+" final line";
+  const fetch=vm.fetch;
+  const respond=frames=>({ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body});
+  vm.fetch=async()=>respond([{type:"delta",text:full},{type:"done",model:"stock",model_digest:"digest"}]);
+  await vm.send(vm.start(),"first");
+  vm.fetch=async()=>respond([{type:"incomplete",reason:"repeated_line",attempts:2,memory_saved:false}]);
+  await vm.send(vm.start(),"duplicate");
+  expect(node("note").textContent).toContain("Nothing spoken or saved");
+  vm.fetch=fetch;
+  await vm.send(vm.start(),"another");
+  expect(calls[0][1].recent).toEqual([{user:"first",assistant:"😀".repeat(319)+"…",
+    assistant_sha256:new Bun.CryptoHasher("sha256").update(full).digest("hex")}]);
 });
 
 test("callbacks never cross profiles or memory settings",async()=>{
