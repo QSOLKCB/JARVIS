@@ -46,10 +46,16 @@ class ServerTests(unittest.TestCase):
             status,body = self.request("GET","/api/profiles",headers)
             self.assertEqual(status,200)
             self.assertFalse(json.loads(body)["unhinged"])
+            self.assertTrue(json.loads(body)["opt_in_required"])
             for route in ("/api/stream","/api/chat","/api/compare"):
                 obj = dict(data) if route.endswith("compare") else dict(data,profile="unhinged")
                 self.assertEqual(self.request("POST",route,headers,json.dumps(obj))[0],503)
             api.assert_not_called()
+        with patch.object(rt, "ALLOW_UNHINGED", True), patch.object(rt, "api", return_value={"models":[]}):
+            info = json.loads(self.request("GET", "/api/profiles", headers)[1])
+            self.assertFalse(info["opt_in_required"])
+            self.assertFalse(info["unhinged"])
+            self.assertIn("Local model missing", info["reason"])
 
     def test_compare_requires_same_origin_and_releases_inference_slot(self):
         import json

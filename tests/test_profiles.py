@@ -1,7 +1,10 @@
 import io
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -20,6 +23,26 @@ def response(content, reason="stop"):
     return io.BytesIO(b"".join(json.dumps(f).encode()+b"\n" for f in frames))
 
 class Profiles(unittest.TestCase):
+    def test_serve_opt_in_precedes_runtime_import_and_keeps_stock_default(self):
+        # Exercise a fresh interpreter as the launcher does. Stop before asset checks or binding.
+        probe = """
+import sys
+from types import SimpleNamespace
+from jarvis.__main__ import main
+def serve():
+    from jarvis import runtime
+    print(runtime.ALLOW_UNHINGED, runtime.model_name())
+sys.modules["jarvis.server"] = SimpleNamespace(serve=serve)
+main()
+"""
+        env = dict(os.environ, JARVIS_MODEL="qwen3:8b")
+        env.pop("JARVIS_UNHINGED", None)
+        for flags, settings, enabled in (([], {}, False), (["--unhinged"], {}, True),
+                                         ([], {"JARVIS_UNHINGED":"1"}, True)):
+            run = subprocess.run([sys.executable, "-c", probe, "serve", *flags], cwd=rt.ROOT,
+                                 env={**env, **settings}, capture_output=True, text=True, timeout=10, check=True)
+            self.assertEqual(run.stdout.strip(), f"{enabled} qwen3:8b")
+
     @patch.object(rt, "ALLOW_UNHINGED", False)
     def test_default_and_rejection_before_inference(self):
         with patch.object(rt, "api") as api:

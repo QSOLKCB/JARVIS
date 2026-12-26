@@ -27,9 +27,13 @@ function callbackStatus(){
     $("memory").checked?"Last 3 saved exchanges for this model and personality":
     recent.length+" / 3 exchanges in this tab";
 }
-let modelInfo;
+let modelInfo,checkingProfiles=false;
 const staging=()=>$("mode").value!=="chat";
 const comparing=()=>!staging()&&$("profile").value==="compare";
+const usesUnhinged=()=>staging()?
+  $("director").value==="unhinged"||$("employee").value==="unhinged":
+  $("profile").value!=="stock";
+const unavailable=()=>usesUnhinged()&&modelInfo?.unhinged!==true;
 $("mode").value="chat";
 $("director").value=$("employee").value="stock";
 $("profile").value="stock";
@@ -50,6 +54,20 @@ $("incidents").onclick=$("setups").onclick=event=>{
   input.focus();
 };
 $("input").oninput=()=>{setupDraft="";};
+function showAvailability(){
+  $("enableHelp").hidden=!modelInfo?.opt_in_required;
+  if(!modelInfo){
+    $("availability").textContent="Checking local models…";
+    return;
+  }
+  const status=staging()?"Live improvisation · No actions · Serious requests go to Stock.":
+    comparing()?modelInfo.stock+" vs Unhinged":usesUnhinged()?"Unhinged":modelInfo.stock;
+  const detail=modelInfo.unhinged===true?
+    (usesUnhinged()?modelInfo.optional_model+" · Experimental replies may be unsafe.":"Unhinged available locally."):
+    modelInfo.reason;
+  $("availability").textContent=status+" · "+detail+
+    (unavailable()?" Recheck models or select Stock to continue.":"");
+}
 function showSelection(){
   const stage=staging();
   $("setups").hidden=stage||!studioRole();
@@ -61,12 +79,7 @@ function showSelection(){
   $("input").placeholder=stage?"Describe the latest workplace disaster":"Ask JARVIS something ridiculous";
   const pair=names[$("persona").value];
   $("nickname").textContent=comparing()?"Compare both · replies below":pair[profiles.indexOf($("profile").value)];
-  if(modelInfo){
-    const activeModel=comparing()?modelInfo.stock+" vs "+modelInfo.optional_model:
-      $("profile").value==="unhinged"?modelInfo.optional_model:modelInfo.stock;
-    $("availability").textContent=activeModel+" · "+(modelInfo.unhinged?
-      ($("profile").value==="stock"?"Unhinged available locally.":"Experimental replies may be unsafe."):modelInfo.reason);
-  }
+  showAvailability();
   $("comparison").hidden=!comparing();
   $("audio").hidden=comparing();
   $("log").hidden=comparing();
@@ -74,9 +87,6 @@ function showSelection(){
   if(stage){
     $("nickname").textContent="Fictional studio";
     $("audio").hidden=$("mute").checked;
-    const experimental=[$("director").value,$("employee").value].includes("unhinged");
-    $("availability").textContent="Live improvisation · No actions · Serious requests go to Stock."+
-      (experimental?" Experimental replies may be unsafe.":modelInfo&&!modelInfo.unhinged?" Unhinged unavailable.":"");
   }
   if(!stage)$("send").textContent=comparing()?"Compare":"Transmit";
   profiles.forEach((p,i)=>{
@@ -86,16 +96,28 @@ function showSelection(){
   $("comparePrompt").textContent="";
 }
 async function checkProfiles(){
+  if(active||checkingProfiles)return;
+  checkingProfiles=true;
+  $("recheck").disabled=true;
+  $("recheck").textContent="Checking…";
   try{
-    const r=await fetch("/api/profiles");
+    const r=await fetch("/api/profiles",{cache:"no-store",signal:globalThis.AbortSignal?.timeout?.(10000)});
     if(!r.ok)throw Error();
     const info=await r.json();
-    const available=info.unhinged===true;
-    $("directorAlt").disabled=$("employeeAlt").disabled=$("alt").disabled=$("both").disabled=!available;
+    if(typeof info.stock!=="string"||typeof info.unhinged!=="boolean"||
+       typeof (info.unhinged?info.optional_model:info.reason)!=="string")throw Error();
     modelInfo=info;
-    showSelection();
-  }catch{$("availability").textContent="Optional model unavailable. Check JARVIS and reload.";}
+  }catch{
+    modelInfo={stock:"Stock Qwen3",unhinged:false,reason:"Cannot check Unhinged. Start JARVIS and recheck models."};
+  }
+  checkingProfiles=false;
+  $("recheck").textContent="Recheck models";
+  for(const id of ["directorAlt","employeeAlt","alt","both"])$(id).disabled=!modelInfo.unhinged;
+  // A refresh must preserve the draft, transcript, comparison results and explicit cast.
+  showAvailability();
+  controls();
 }
+$("recheck").onclick=checkProfiles;
 function clearChannel(){
   recent.length=0;
   const audio=$("audio");
@@ -117,6 +139,7 @@ $("director").onchange=$("employee").onchange=$("mute").onchange=()=>{
   if(active)return;
   $("audio").pause();
   showSelection();
+  controls();
 };
 $("mode").onchange=$("fresh").onclick=$("profile").onchange=$("persona").onchange=()=>{
   if(active)return;
@@ -127,19 +150,25 @@ $("mode").onchange=$("fresh").onclick=$("profile").onchange=$("persona").onchang
 };
 showSelection();
 void checkProfiles();
-function controls(){const busy=!!active,recording=active?.capture?.recorder?.state==="recording";$("send").disabled=busy;$("profile").disabled=$("persona").disabled=busy;
+function controls(){
+  const busy=!!active,recording=active?.capture?.recorder?.state==="recording";
+  const blocked=busy||unavailable();
+  $("send").disabled=blocked;
+  $("recheck").disabled=busy||checkingProfiles;
+  $("profile").disabled=$("persona").disabled=busy;
   for(const id of ["mode","director","employee","delivery","cover","mute","incidents"])$(id).disabled=busy;
-  $("boot").disabled=$("memory").disabled=$("callbacks").disabled=busy||comparing()||staging();
+  $("boot").disabled=blocked||comparing()||staging();
+  $("memory").disabled=$("callbacks").disabled=busy||comparing()||staging();
   $("think").disabled=$("verbosity").disabled=staging();
   const direct=Number($("sarcasm").value)===0;
-  $("improvise").disabled=busy||direct;
+  $("improvise").disabled=blocked||direct;
   if(staging())$("send").textContent=direct?"Ask Stock":"Play scene";
   $("fresh").disabled=$("setups").disabled=busy;
   callbackStatus();
-  $("record").disabled=busy&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
+  $("record").disabled=blocked&&!recording;$("record").textContent=recording?"Stop & send":"Record";$("clearMemory").disabled=busy;$("stopAudio").disabled=!busy&&($("audio").paused||$("audio").ended);}
 function current(turn){return active===turn&&!turn.controller.signal.aborted;}
 function start(){
-  if(active)return null;
+  if(active||unavailable())return null;
   $("audio").pause();
   const stage=staging()?{director:$("director").value,employee:$("employee").value,
   style:$("delivery").value,cover:$("cover").checked}:null;

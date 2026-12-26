@@ -50,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
             path, mime = STATIC[self.path]
             return self.send(200, (rt.ROOT / "web" / path).read_bytes(), mime)
         if self.path == "/api/profiles":
-            return self.js(200, rt.profiles())
+            return self.js(200, {**rt.profiles(), "opt_in_required": not rt.ALLOW_UNHINGED})
         if self.path == "/api/telemetry":
             return self.js(200, {**rt.telemetry(), "gpu":gpu.telemetry()})
         return self.js(404, {"error": "Unknown route"})
@@ -217,4 +217,8 @@ def serve():
     rt.model_identity()
     with ThreadingHTTPServer((HOST, PORT), Handler) as server:
         print(f"JARVIS: {ORIGIN}", flush=True)
+        if rt.ALLOW_UNHINGED:
+            print("Unhinged opted in. Select a model or Studio cast after local verification.", flush=True)
+        else:
+            print("Stock only. To enable Unhinged in Conversation and Studio, restart with serve --unhinged.", flush=True)
         server.serve_forever()

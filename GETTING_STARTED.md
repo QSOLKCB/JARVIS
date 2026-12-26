@@ -13,6 +13,10 @@ cd ~/JARVIS
 uv run --offline --no-sync python -m jarvis serve
 ```
 
+For **Unhinged** and **Compare both**, add `--unhinged` to the **serve**
+command after [installing the optional model](#optional-unhinged-model).
+This applies to Conversation and both Studio channels.
+
 Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/).
 Click **INITIATE CORE** to hear a generated greeting. Text input works too.
 For voice, click **Record**, grant microphone permission, speak, then click
@@ -119,15 +123,27 @@ With the local Ollama service running, stop any previous JARVIS server and run
 
 ```bash
 cd ~/JARVIS
-JARVIS_UNHINGED=1 uv run --offline --no-sync python -m jarvis doctor
-JARVIS_UNHINGED=1 uv run --offline --no-sync python -m jarvis serve
+uv run --offline --no-sync python -m jarvis doctor --unhinged
+uv run --offline --no-sync python -m jarvis serve --unhinged
 ```
 
-Open the dashboard and explicitly choose **Unhinged** or **Compare both**.
-Every fresh page starts on **Stock Qwen3 / Australian**. Leave JARVIS_MODEL at its
-stock default. To remove the optional choices, restart without JARVIS_UNHINGED.
-Reload after provisioning. If the model becomes unavailable mid-session,
-JARVIS reports the error without silently changing models.
+`--unhinged` sets `JARVIS_UNHINGED=1` for that process only. The existing
+environment variable works too. Enabling it for doctor alone leaves the server
+unchanged. Leave `JARVIS_MODEL` at its stock default. Restart without either
+opt-in to turn the optional choices off.
+
+**Greyed-out choices?** Check the message under the selectors or run
+`curl -s http://127.0.0.1:8765/api/profiles`. If `opt_in_required` is true,
+stop JARVIS with Ctrl+C and run the **serve** command above. Leave Ollama
+running. The `hf.co/` tag identifies a local Ollama model. No upload is needed.
+If the check reports a missing model, wrong layer or missing thinking toggle,
+resolve that specific issue first.
+
+Click **Recheck models** after restarting or provisioning. This preserves the
+draft, previous results and selections. If a selected model fails verification,
+choose Stock explicitly or recheck after fixing it. Each fresh page starts on
+**Stock Qwen3 / Australian**. Choose **Unhinged** or **Compare both** in
+Conversation, or select either or both Studio actors independently.
 
 The local Ollama tag must report the expected FROM layer in /api/show and
 the thinking toggle from [the template update](https://huggingface.co/getoptiplexed/unhinged-jarvis/commit/c2c6876c21bfdc6b01eb50db4564bc6826bb41b6).
@@ -167,7 +183,7 @@ hardware readings are actual sampled telemetry.
 ### Studio Mode
 
 Start the dashboard with the [existing installation](#1-run-an-existing-installation).
-For all four casts, start the server with `JARVIS_UNHINGED=1` after provisioning
+For all four casts, start the server with `serve --unhinged` after provisioning
 the optional local model. Open http://127.0.0.1:8765/ and use the **Channel**
 menu in **Operator Channel**.
 
