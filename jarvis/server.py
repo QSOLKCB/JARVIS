@@ -94,7 +94,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/studio":
                 return self.stream_reply(live_studio.config(obj), stage=True)
             if self.path == "/api/stream":
-                return self.stream_reply(ghost.config(obj))
+                return self.stream_reply(live_studio.chat_config(obj))
             if self.path in ("/api/chat", "/api/compare"):
                 import uuid
                 compare = self.path == "/api/compare"

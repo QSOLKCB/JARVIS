@@ -313,19 +313,27 @@ if(f.type==="scene"){
   done=incomplete=turn.incomplete=true;
   $("note").textContent=f.reason==="studio_held"?
     "Withheld "+(f.speaker||"reply")+" after two takes. Try a different setup.":
+    f.reason==="repeated_line"&&f.attempts===2?"Both replies repeated earlier lines. Nothing spoken or saved.":
     routeLabel(f)+"Incomplete response: "+f.reason+" // not saved to memory";
 }else if(f.type==="done"){
   done=true;
   $("note").textContent=f.route==="studio"?
     f.lines+" lines · "+(f.held_cover?"Executive Cover-Up withheld · ":"")+
       f.draws+" local requests · "+(f.elapsed_ms/1000).toFixed(1)+" s · unsaved":
-    routeLabel(f)+f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.memory_saved?" // memory saved":"");
+    routeLabel(f)+f.model+" // "+f.model_digest.slice(0,12)+(Number.isFinite(f.tokens_per_second)?" // "+f.tokens_per_second.toFixed(1)+" tok/s":"")+(Number.isInteger(f.words)?" // "+f.words+" words":"")+(f.attempts===2?" // two takes":"")+(f.memory_saved?" // memory saved":"");
 }else throw Error(f.error||"Inference cancelled");}
 try{while(current(turn)){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let nl;while((nl=buffer.indexOf("\n"))>=0){consume(buffer.slice(0,nl));buffer=buffer.slice(nl+1);}}buffer+=decoder.decode();if(buffer.trim())consume(buffer);}finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 if(!current(turn))return;
 if(!done)throw Error("Incomplete inference stream");
 if(!incomplete&&request.callbacks&&!request.memory&&full.trim()){
-  recent.push({user:excerpt(text),assistant:excerpt(full)});
+  const pair={user:excerpt(text),assistant:excerpt(full)};
+  if(pair.assistant!==full.trim()){
+    // Distinguish long replies with the same opening without keeping more quoted text.
+    const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(full.trim()));
+    if(!current(turn))return;
+    pair.assistant_sha256=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
+  }
+  recent.push(pair);
   if(recent.length>3)recent.shift();
   callbackStatus();
 }

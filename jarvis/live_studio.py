@@ -1,8 +1,10 @@
 """Live, local studio. Frozen evidence and lab selectors stay out of the request path."""
+import hashlib
 import json
 import re
 import time
 import urllib.request
+from contextlib import closing
 from difflib import SequenceMatcher
 
 from . import comedy, dialogue, ghost, plain, prompter, runtime as rt, studio
@@ -111,7 +113,7 @@ def eligible(raw, role, incident, prior, system):
     return line
 
 
-def select(body, event, profile, identity, role, incident, prior):
+def select(body, event, profile, identity, role, incident, prior, *, avoid=()):
     """Retry one held or rhetorical take. A weak valid first take can survive a failed retry."""
     best = None
     for attempt in (1, 2):
@@ -125,6 +127,10 @@ def select(body, event, profile, identity, role, incident, prior):
         if rt.model_identity(profile) != identity:
             raise RuntimeError("Studio model changed")
         line = eligible(raw, role, incident, prior, body["messages"][0]["content"])
+        if repeated(line, avoid):
+            # Drop the callback quotes on the retry, keeping the current incident.
+            body["messages"] = [body["messages"][0], body["messages"][-1]]
+            continue
         if line:
             penalty = int("?" in line) + int(bool(RHETORIC.search(prompter.norm(line))))
             if best is None or penalty < best[0]:
@@ -135,11 +141,111 @@ def select(body, event, profile, identity, role, incident, prior):
     return (best[1], best[2], attempt) if best else ("", None, attempt)
 
 
+def chat_config(obj):
+    """Keep full-answer checksums separate from the bounded quotes sent to Ollama."""
+    hashes = {}
+    rows = obj.get("recent", [])
+    if isinstance(rows, list) and len(rows) <= comedy.MAX_TURNS:
+        rows = rows.copy()
+        for i, row in enumerate(rows):
+            if isinstance(row, dict) and "assistant_sha256" in row:
+                rows[i] = row.copy()
+                digest = rows[i].pop("assistant_sha256")
+                if (not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest)
+                        or not isinstance(row.get("assistant"), str) or not row["assistant"].endswith("…")):
+                    raise ValueError("Invalid clipped reply checksum")
+                hashes[i] = digest
+    return dict(ghost.config(dict(obj, recent=rows)), clipped=hashes)
+
+
+def recent_replies(c):
+    """Only compare against completed replies in the operator's current callback scope."""
+    if not c["callbacks"]:
+        return []
+    if not c["memory"]:
+        clipped = c.get("clipped", {})
+        return [(row["assistant"][:-1] if i in clipped else row["assistant"].strip(), clipped.get(i))
+                for i, row in enumerate(c["recent"])]
+    if not ghost.HISTORY.exists():
+        return []
+    with closing(ghost.database()) as conn:
+        rows = conn.execute("SELECT assistant FROM turns WHERE scope=? ORDER BY id DESC LIMIT ?",
+                            (ghost.scope(c), comedy.MAX_TURNS))
+        return [(answer.strip(), None) for answer, in rows]
+
+
+def repeated(text, previous):
+    for old, digest in previous:
+        if digest is None:
+            if text == old:
+                return True
+        elif text.startswith(old) and hashlib.sha256(text.encode()).hexdigest() == digest:
+            return True
+    return False
+
+
+def fresh_banter(c, event, previous):
+    """Hold only a possible repeat. Retry once without the quotes that may have primed it."""
+    identity = None
+    for attempt in (1, 2):
+        check_cancel(event)
+        if attempt == 2 and rt.model_identity(c["profile"]) != identity:
+            raise RuntimeError("Model identity changed before retry")
+        mode = "user_only" if attempt == 1 else "isolated"
+        answer, end = "", None
+        held = True
+        for frame in ghost.stream(c, event, mode=mode, persist=False):
+            if frame["type"] != "delta":
+                end = frame
+                continue
+            answer += frame["text"]
+            if held:
+                # On retry also wait for the final identity check before releasing any text.
+                prefix = answer.strip()
+                if attempt == 2 or any(old.startswith(prefix) or (digest and prefix.startswith(old))
+                                       for old, digest in previous):
+                    continue
+                held = False
+                yield dict(type="delta", text=answer)
+            else:
+                yield frame
+        check_cancel(event)
+        if end is None:
+            raise RuntimeError("Incomplete banter stream")
+        if attempt == 2 and end["model_digest"] != identity:
+            raise RuntimeError("Model identity changed during retry")
+        if end["type"] != "done":
+            yield end
+            return
+        identity = end["model_digest"]
+        if not repeated(answer.strip(), previous):
+            break
+    else:
+        yield dict(type="incomplete", reason="repeated_line", attempts=2, memory_saved=False,
+                   route="banter", profile=c["profile"], persona=c["persona"],
+                   model=end["model"], model_digest=identity)
+        return
+    if held:
+        yield dict(type="delta", text=answer)
+    with ghost.REGISTRY:
+        check_cancel(event)
+        if c["memory"]:
+            ghost.save(c["text"], answer, bucket=ghost.scope(c))
+            end["memory_saved"] = True
+    yield dict(end, attempts=attempt)
+
+
 def chat(c, event):
-    """Upgrade the two solo roles while preserving existing memory consent and serious routes."""
-    if (c["persona"] not in studio.ROLES or ghost.turn_kind(c) != "banter"
-            or comedy.QUIET.search(c["text"])):
+    """Keep callback screening in live banter, outside serious routes and isolated scenes."""
+    if ghost.turn_kind(c) != "banter":
         yield from ghost.stream(c, event)
+        return
+    previous = recent_replies(c)
+    if c["persona"] not in studio.ROLES or comedy.QUIET.search(c["text"]):
+        if previous:
+            yield from fresh_banter(c, event, previous)
+        else:
+            yield from ghost.stream(c, event)
         return
     profile = c["profile"]
     role = "director" if c["persona"] == "prompter" else "employee"
@@ -147,7 +253,7 @@ def chat(c, event):
     body["messages"][0]["content"] += "\n" + COMMON + DIRECTIONS[
         "director" if role == "director" else "disgruntled"]
     identity = rt.model_identity(profile)
-    line, take, attempts = select(body, event, profile, identity, role, c["text"], [])
+    line, take, attempts = select(body, event, profile, identity, role, c["text"], [], avoid=previous)
     meta = dict(route="banter", model=body["model"], model_digest=identity, persona=c["persona"],
                 profile=profile, memory_saved=False, attempts=attempts)
     if not line:

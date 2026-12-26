@@ -12,8 +12,8 @@ async function dashboard(available=true){
     return nodes.get(id);
   };
   const vm={document:{getElementById:node,createElement:()=>({append(){}})},core:()=>()=>{},
-    TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
-    crypto:{randomUUID:()=>"turn"},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
+    TextEncoder,TextDecoder,parseFrame:JSON.parse,takeSentences:()=>({parts:[],rest:""}),spokenSentence:s=>s,
+    crypto:{randomUUID:()=>"turn",subtle:crypto.subtle},AbortController,Uint8Array,requestAnimationFrame(){},setTimeout(){},
     fetch:async (path,options)=>{
       const result=json=>({ok:true,json:async()=>json});
       if(path==="/api/profiles")return result({stock:"stock",optional_model:"alt",unhinged:available,
@@ -189,6 +189,22 @@ test("tab callbacks keep three completed pairs and exclude partial responses and
   node("fresh").onclick();
   await ask("first");
   expect(calls.at(-1)[1].recent).toEqual([]);
+});
+
+test("long replies keep only a bounded quote and full checksum, withheld takes never enter callbacks",async()=>{
+  const {node,vm,calls}=await dashboard();
+  const full="😀".repeat(340)+" final line";
+  const fetch=vm.fetch;
+  const respond=frames=>({ok:true,body:new Response(frames.map(f=>JSON.stringify(f)).join("\n")).body});
+  vm.fetch=async()=>respond([{type:"delta",text:full},{type:"done",model:"stock",model_digest:"digest"}]);
+  await vm.send(vm.start(),"first");
+  vm.fetch=async()=>respond([{type:"incomplete",reason:"repeated_line",attempts:2,memory_saved:false}]);
+  await vm.send(vm.start(),"duplicate");
+  expect(node("note").textContent).toContain("Nothing spoken or saved");
+  vm.fetch=fetch;
+  await vm.send(vm.start(),"another");
+  expect(calls[0][1].recent).toEqual([{user:"first",assistant:"😀".repeat(319)+"…",
+    assistant_sha256:new Bun.CryptoHasher("sha256").update(full).digest("hex")}]);
 });
 
 test("callbacks never cross profiles or memory settings",async()=>{

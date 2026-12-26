@@ -478,6 +478,16 @@ treats the excerpts as quotes. Turn callbacks off for independent turns.
 Boot greetings and model comparisons always start fresh. Incomplete
 generations never enter the callback list.
 
+With callbacks on, Conversation checks banter against the last three replies
+for this model and personality. While the opening still matches, JARVIS waits
+before showing or speaking it. A different ending is enough to let it through.
+An exact repeat gets one more take without the earlier quotes. If that also
+repeats, the turn ends silently with a notice and no memory entry. For long
+tab replies, a SHA-256 checksum distinguishes identical excerpts without
+adding text to the prompt. Switching off callbacks turns off this check.
+Serious and technical replies, comparisons and isolated Studio scenes keep
+their existing routing.
+
 **Save completed turns on disk** starts off. Enabling it resumes history
 from the selected model and personality in `.runtime/conversation.sqlite3`
 (mode 0600). With callbacks enabled, the same excerpt limits apply to saved
